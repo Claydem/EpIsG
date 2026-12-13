@@ -1,0 +1,9 @@
+{
+  "initialParsedBuildingCount": 6000,
+  "build": {
+    "ok": true,
+    "id": 6081
+  },
+  "resultingCount": 6001,
+  "loadError": "Недопустимые значения"
+}

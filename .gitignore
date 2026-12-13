@@ -1,0 +1,52 @@
+# Dependencies and generated application / asset-viewer builds
+node_modules/
+.pnp/
+.pnp.*
+.next/
+.vinext/
+.vite/
+.wrangler/
+.vercel/
+dist/
+viewer-dist/
+out/
+coverage/
+outputs/
+work/
+*.tsbuildinfo
+
+# Local configuration, credentials, and logs
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+.DS_Store
+Thumbs.db
+
+# Local tools and personal editor state
+.codex/
+# Project-local, reviewed Scenario skills are versioned; other agent state stays local.
+.agents/
+!/.agents/
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/scenario/
+!.agents/skills/scenario-3d/
+!.agents/skills/scenario-asset-analysis/
+!.agents/skills/scenario-consistency/
+!.agents/skills/scenario-game-assets/
+!.agents/skills/scenario-image/
+!.agents/skills/scenario-image-editing/
+!.agents/skills/scenario-meshy/
+!.agents/skills/scenario-refine-loop/
+!.agents/skills/scenario-skyboxes/
+!.agents/skills/scenario-textures/
+.idea/
+.vscode/

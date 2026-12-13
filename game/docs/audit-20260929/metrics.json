@@ -1,0 +1,227 @@
+{
+  "environment": {
+    "node": "v24.19.0",
+    "platform": "win32",
+    "time": "2026-09-29T18:33:37.749Z"
+  },
+  "scope": "CPU/NullEngine probes; not browser FPS or GPU timings",
+  "simulation": [
+    {
+      "fixture": "synthetic 200 guests; added venues on a contiguous test land patch",
+      "buildings": 30,
+      "guests": 200,
+      "landCells": 581,
+      "samples": 400,
+      "p50Ms": 0.8858000000036554,
+      "p95Ms": 2.7718000000022585,
+      "maxMs": 62.47170000000915,
+      "saveBytes": 133972,
+      "stringifyMs": 1.8462999999901513
+    },
+    {
+      "fixture": "synthetic 200 guests; added venues on a contiguous test land patch",
+      "buildings": 150,
+      "guests": 200,
+      "landCells": 7344,
+      "samples": 400,
+      "p50Ms": 4.295800000007148,
+      "p95Ms": 8.164500000013504,
+      "maxMs": 154.4835999999923,
+      "saveBytes": 205787,
+      "stringifyMs": 3.414100000009057
+    },
+    {
+      "fixture": "synthetic 200 guests; added venues on a contiguous test land patch",
+      "buildings": 600,
+      "guests": 200,
+      "landCells": 7344,
+      "samples": 400,
+      "p50Ms": 17.672400000010384,
+      "p95Ms": 31.32609999999113,
+      "maxMs": 523.6601999999984,
+      "saveBytes": 269282,
+      "stringifyMs": 5.534500000008848
+    }
+  ],
+  "terrain": [
+    {
+      "purchasedCells": 0,
+      "totalLandCells": 1161,
+      "terrainBuildMs": 283.29929999999877,
+      "vertices": 5162,
+      "triangles": 9786
+    },
+    {
+      "purchasedCells": 1024,
+      "totalLandCells": 2021,
+      "terrainBuildMs": 367.76519999999437,
+      "vertices": 8579,
+      "triangles": 16546
+    },
+    {
+      "purchasedCells": 4096,
+      "totalLandCells": 5093,
+      "terrainBuildMs": 754.3962999999931,
+      "vertices": 20995,
+      "triangles": 41122
+    },
+    {
+      "purchasedCells": 16384,
+      "totalLandCells": 17381,
+      "terrainBuildMs": 2070.253500000006,
+      "vertices": 70403,
+      "triangles": 139426
+    }
+  ],
+  "order": [
+    {
+      "followers": 9,
+      "layer": "surface: underground actors hidden",
+      "createMs": 65.28770000000077,
+      "meshes": 99,
+      "vertices": 10422,
+      "samples": 20,
+      "p50Ms": 0.015099999989615753,
+      "p95Ms": 0.1722999999910826,
+      "maxMs": 0.1722999999910826
+    },
+    {
+      "followers": 90,
+      "layer": "surface: underground actors hidden",
+      "createMs": 229.00969999999506,
+      "meshes": 990,
+      "vertices": 104220,
+      "samples": 20,
+      "p50Ms": 0.1371999999973923,
+      "p95Ms": 1.0384999999951106,
+      "maxMs": 1.0384999999951106
+    },
+    {
+      "followers": 450,
+      "layer": "surface: underground actors hidden",
+      "createMs": 756.6212000000087,
+      "meshes": 4950,
+      "vertices": 521100,
+      "samples": 20,
+      "p50Ms": 0.7155000000057044,
+      "p95Ms": 2.1889000000082888,
+      "maxMs": 2.1889000000082888
+    }
+  ],
+  "longevity": [
+    {
+      "day": 1,
+      "simulationMs": 199.78070000000298,
+      "cash": 1001334,
+      "guests": 0,
+      "saveBytes": 32716,
+      "parseMs": 4.700299999996787,
+      "loadError": null,
+      "profiles": 43,
+      "bookings": 22,
+      "reviews": 43,
+      "reports": 1,
+      "articles": 0,
+      "investigations": 0,
+      "incidents": 0
+    },
+    {
+      "day": 10,
+      "simulationMs": 90.15219999999681,
+      "cash": 1009203,
+      "guests": 0,
+      "saveBytes": 109004,
+      "parseMs": 3.575700000001234,
+      "loadError": null,
+      "profiles": 314,
+      "bookings": 71,
+      "reviews": 100,
+      "reports": 10,
+      "articles": 31,
+      "investigations": 19,
+      "incidents": 0
+    },
+    {
+      "day": 30,
+      "simulationMs": 197.91270000000077,
+      "cash": 974786,
+      "guests": 0,
+      "saveBytes": 200780,
+      "parseMs": 2.2370999999984633,
+      "loadError": null,
+      "profiles": 413,
+      "bookings": 68,
+      "reviews": 100,
+      "reports": 30,
+      "articles": 134,
+      "investigations": 49,
+      "incidents": 0
+    },
+    {
+      "day": 60,
+      "simulationMs": 22.31500000000233,
+      "cash": 910596,
+      "guests": 0,
+      "saveBytes": 228689,
+      "parseMs": 2.522400000001653,
+      "loadError": null,
+      "profiles": 413,
+      "bookings": 68,
+      "reviews": 100,
+      "reports": 45,
+      "articles": 180,
+      "investigations": 60,
+      "incidents": 0
+    }
+  ],
+  "oceanLifecycle": [
+    {
+      "cycle": 1,
+      "meshes": 0,
+      "materials": 0,
+      "textures": 1
+    },
+    {
+      "cycle": 2,
+      "meshes": 0,
+      "materials": 0,
+      "textures": 2
+    },
+    {
+      "cycle": 3,
+      "meshes": 0,
+      "materials": 0,
+      "textures": 3
+    },
+    {
+      "cycle": 4,
+      "meshes": 0,
+      "materials": 0,
+      "textures": 4
+    },
+    {
+      "cycle": 5,
+      "meshes": 0,
+      "materials": 0,
+      "textures": 5
+    },
+    {
+      "cycle": 6,
+      "meshes": 0,
+      "materials": 0,
+      "textures": 6
+    },
+    {
+      "cycle": 7,
+      "meshes": 0,
+      "materials": 0,
+      "textures": 7
+    },
+    {
+      "cycle": 8,
+      "meshes": 0,
+      "materials": 0,
+      "textures": 8
+    }
+  ]
+}

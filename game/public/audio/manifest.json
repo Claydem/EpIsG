@@ -1,0 +1,46 @@
+{
+  "sampleRate": 32000,
+  "authorship": "Original procedural compositions and synthesized ambience; no third-party recordings.",
+  "tracks": [
+    {
+      "file": "island-waltz.ogg",
+      "seconds": 80.0,
+      "bytes": 518655,
+      "peak": 0.4653,
+      "rms": 0.10371,
+      "seam": 0.00693
+    },
+    {
+      "file": "shore-day.ogg",
+      "seconds": 48.0,
+      "bytes": 605579,
+      "peak": 0.41429,
+      "rms": 0.06353,
+      "seam": 0.01212
+    },
+    {
+      "file": "shore-night.ogg",
+      "seconds": 48.0,
+      "bytes": 605461,
+      "peak": 0.41482,
+      "rms": 0.06354,
+      "seam": 0.01212
+    },
+    {
+      "file": "beneath-the-stone.ogg",
+      "seconds": 96.0,
+      "bytes": 848952,
+      "peak": 0.40117,
+      "rms": 0.08896,
+      "seam": 0.00893
+    },
+    {
+      "file": "vault-air.ogg",
+      "seconds": 48.0,
+      "bytes": 221855,
+      "peak": 0.25388,
+      "rms": 0.0473,
+      "seam": 0.00843
+    }
+  ]
+}

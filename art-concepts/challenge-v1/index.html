@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Immaculate Island — майстерня моделей</title><link rel="stylesheet" href="/studio.css"></head>
+<body>
+  <header><div><strong>IMMACULATE ISLAND</strong><span>Майстерня моделей · окремі концепти</span></div><a href="/README.md" target="_blank">Опис пакета ↗</a></header>
+  <nav aria-label="Категорія моделей"><button data-category="newspapers" aria-pressed="true">Газетні вирізки</button><button data-category="journalists">Журналісти</button><button data-category="infrastructure">Інфраструктура</button><button data-category="upgrades">Покращення</button><button data-category="deities">Божества</button><button data-category="sheets">Аркуші спрайтів</button></nav>
+  <section id="newspapers-page">
+    <div class="news-workbench"><div><h1>Преса про острів</h1><p>Сповіщення → газетна вирізка → наслідки. Окремий макет для перегляду.</p></div><label>Приклад новини<select id="news-event"></select></label><label>Мова вирізки<select id="news-language"><option value="ru">Русский</option><option value="en">English</option></select></label></div>
+    <div class="news-notice"><div class="mini-paper" aria-hidden="true">≋</div><div><span id="news-notice-label"></span><strong id="news-notice-title"></strong></div><button id="read-news"></button></div>
+    <article id="clipping" class="clipping" lang="ru">
+      <div class="paper-top"><span id="paper-motto"></span><span id="paper-date"></span></div>
+      <div id="paper-outlet" class="masthead"></div>
+      <h2 id="paper-heading" tabindex="-1"></h2><p id="paper-deck" class="paper-deck"></p>
+      <div class="paper-columns"><figure><div id="paper-illustration" role="img" aria-label="Газетна ілюстрація події"></div><figcaption id="paper-caption"></figcaption></figure><div><p id="paper-byline"></p><div id="paper-body"></div></div></div>
+      <div class="impact-strip"><span id="news-impact-label"></span><ul id="news-impact"></ul></div>
+      <footer><span id="news-demo-note"></span><button id="fold-news"></button></footer>
+    </article>
+  </section>
+  <main id="model-page">
+    <aside><label for="model">Модель</label><select id="model"></select><h1 id="name"></h1><p id="description"></p><dl id="stats"></dl><label class="check"><input id="animate" type="checkbox"> Хода персонажа</label><div class="links"><a id="glb" download>Завантажити GLB</a><a id="babylon" download>Формат Babylon</a></div><p class="note">Модель можна обертати й наближати мишею. Це художній пакет; до гри він не підключений.</p></aside>
+    <section class="viewport"><canvas id="render" aria-label="Інтерактивна 3D-модель"></canvas><output id="load-state">Завантаження…</output><button id="reset">Початковий ракурс</button></section>
+    <section class="sprite-panel"><h2>Спрайт / художній референс</h2><div id="sprite-frame"><div id="sprite"></div></div><a id="sheet-link" target="_blank">Відкрити весь аркуш ↗</a><p>Спрайт задає палітру й деталі. Об’ємна модель — окремий процедурний прототип із власною геометрією.</p></section>
+  </main>
+  <section id="sheets-page" hidden></section>
+  <script type="module" src="/source/viewer.mjs"></script>
+</body></html>

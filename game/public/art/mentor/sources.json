@@ -1,0 +1,128 @@
+{
+  "neutral": {
+    "source": "Gemini_Generated_Image_w8y8xsw8y8xsw8y8.jfif",
+    "sha256": "eeb3fd4aa71184027a1867b26f49163e50be5644a12a53f4232a4a2b529986ca",
+    "description": "Спокойная улыбка, сигара",
+    "file": "neutral.webp",
+    "bytes": 110482
+  },
+  "thinking": {
+    "source": "Gemini_Generated_Image_7w64f77w64f77w64.jfif",
+    "sha256": "58bd839ffdf9534621ce090ffd5f18570a1088b5d1ba5c01ee8396444b971cc1",
+    "description": "Рука у подбородка, размышление",
+    "file": "thinking.webp",
+    "bytes": 84958
+  },
+  "pleased": {
+    "source": "Gemini_Generated_Image_i70zs0i70zs0i70z.jfif",
+    "sha256": "89e61af8af65325953e5f0cca07fb77dffc5f9752cee191e73bc425efa791eea",
+    "description": "Два больших пальца вверх, одобрение",
+    "file": "pleased.webp",
+    "bytes": 93800
+  },
+  "serious": {
+    "source": "Gemini_Generated_Image_44ik1i44ik1i44ik.jfif",
+    "sha256": "afffb68e760a400e432f731dd42ae21d8aec0ba540c7c3b3e035d41374cf0869",
+    "description": "Обеспокоен, приподнятые плечи",
+    "file": "serious.webp",
+    "bytes": 179550
+  },
+  "frustrated": {
+    "source": "Gemini_Generated_Image_2tsqaf2tsqaf2tsq.jfif",
+    "sha256": "d6290fdd5b0586ac2e42d347a4506b530f4b8191460c64c6e1467cae3a7d7cf0",
+    "description": "Усталость, держится за переносицу",
+    "file": "frustrated.webp",
+    "bytes": 90644
+  },
+  "news": {
+    "source": "Gemini_Generated_Image_btwtcubtwtcubtwt.jfif",
+    "sha256": "54aa8368a3a66de54f86db317e82bd5cc5a800f2fa745553f034c16fa5674378",
+    "description": "Читает развёрнутую газету",
+    "file": "news.webp",
+    "bytes": 142960
+  },
+  "news-angry": {
+    "source": "Gemini_Generated_Image_8njo958njo958njo.jfif",
+    "sha256": "c8efadf8c5dc4fa46a0d09bab220a35a7d387b44605c7a78f1623efee2834fc3",
+    "description": "Злится из-за газеты",
+    "file": "news-angry.webp",
+    "bytes": 250382
+  },
+  "news-shocked": {
+    "source": "Gemini_Generated_Image_go9r53go9r53go9r.jfif",
+    "sha256": "04f7655dcb5871f466401bf697c8e86d9b040afc4586c4711acf0feabb3e2907",
+    "description": "Удивлён новостями, сложенная газета",
+    "file": "news-shocked.webp",
+    "bytes": 130476
+  },
+  "bashful": {
+    "source": "Gemini_Generated_Image_i3urddi3urddi3ur.jfif",
+    "sha256": "ccd72ebe7438c0f8081f478121ff96f72f65cec62759bcecb23ec8300caefd7b",
+    "description": "Смущённая просьба, соединённые пальцы",
+    "file": "bashful.webp",
+    "bytes": 83830
+  },
+  "bashful-close": {
+    "source": "Gemini_Generated_Image_nzsbkdnzsbkdnzsb.jfif",
+    "sha256": "270d381824e7349d9cf2a55d134e37e4e817fe593577bbb16cea859367c18667",
+    "description": "Смущённая улыбка, крупный план",
+    "file": "bashful-close.webp",
+    "bytes": 88610
+  },
+  "ghost-neutral": {
+    "source": "Gemini_Generated_Image_5mcaz65mcaz65mca.jfif",
+    "sha256": "e81d06d6ca9574deb5a31b0daf4647719a6f7030b7c99edbde7d5b1f82cebf64",
+    "description": "Призрак с сигарой",
+    "file": "ghost-neutral.webp",
+    "bytes": 221930
+  },
+  "ghost-thinking": {
+    "source": "Gemini_Generated_Image_gqjutgqjutgqjutg.jfif",
+    "sha256": "0708aeb704247a4fd5587f8d750addf483d96fe455b3c9a1f5608947b459d436",
+    "description": "Задумчивый призрак",
+    "file": "ghost-thinking.webp",
+    "bytes": 208868
+  },
+  "ghost-serious": {
+    "source": "Gemini_Generated_Image_ieiba0ieiba0ieib.jfif",
+    "sha256": "a688861d9f1b005e51886be9ea12930294572a3d861c03154ed22185c3a3c466",
+    "description": "Обеспокоенный призрак, рука за шеей",
+    "file": "ghost-serious.webp",
+    "bytes": 137378
+  },
+  "ghost-frustrated": {
+    "source": "Gemini_Generated_Image_v71xev71xev71xev.jfif",
+    "sha256": "065b7cc26b5293a90a2d6ed4f916ad0f7973f46d0acdf18fced98232f653fc74",
+    "description": "Призрак держится за лоб",
+    "file": "ghost-frustrated.webp",
+    "bytes": 283316
+  },
+  "ghost-bashful": {
+    "source": "Gemini_Generated_Image_c38v48c38v48c38v.jfif",
+    "sha256": "960a32d9d4c0d4587d5d2c094ea9a2b8ec2c0e931547747f519b797f2918fcbe",
+    "description": "Смущённый призрак, соединённые пальцы",
+    "file": "ghost-bashful.webp",
+    "bytes": 184872
+  },
+  "ghost-news-angry": {
+    "source": "Gemini_Generated_Image_ezqq2kezqq2kezqq.jfif",
+    "sha256": "442ffdf78bdb412eaa6d68eea152b2c41547534d099a16db979f32e4901832ec",
+    "description": "Призрак злится из-за газеты",
+    "file": "ghost-news-angry.webp",
+    "bytes": 214462
+  },
+  "ghost-news": {
+    "source": "Gemini_Generated_Image_vghkmgvghkmgvghk.jfif",
+    "sha256": "98ef8b7b26178fc71e0e9fe59f3b72334e2277c7f7575da4d4b6e03c3a2e38ab",
+    "description": "Призрак читает развёрнутую газету",
+    "file": "ghost-news.webp",
+    "bytes": 186548
+  },
+  "ghost-explaining": {
+    "source": "Gemini_Generated_Image_zgi0eizgi0eizgi0.jfif",
+    "sha256": "492989c375d3c1f08783a172b3aba7edfaf4b5dd6424d6c85df85f105b0a3049",
+    "description": "Призрак с разведёнными руками",
+    "file": "ghost-explaining.webp",
+    "bytes": 255118
+  }
+}

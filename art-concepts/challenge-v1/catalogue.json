@@ -1,0 +1,601 @@
+{
+  "version": 1,
+  "status": "art prototypes; not integrated; gameplay plan unapproved",
+  "units": "Y up; 2 world units per grid cell; adult height about 1.85 units",
+  "models": [
+    {
+      "id": "journalist-01",
+      "name": "Леон Рид",
+      "en": "Leon Reed",
+      "category": "journalists",
+      "footprint": null,
+      "sprite": {
+        "sheet": "journalists-v1.png",
+        "cols": 3,
+        "rows": 2,
+        "col": 0,
+        "row": 0
+      },
+      "model": "models/journalist-01.glb",
+      "preview": "models/journalist-01.babylon",
+      "meshes": 44,
+      "triangles": 8898,
+      "clips": [
+        "walk",
+        "inspect"
+      ]
+    },
+    {
+      "id": "journalist-02",
+      "name": "Нина Вольт",
+      "en": "Nina Volt",
+      "category": "journalists",
+      "footprint": null,
+      "sprite": {
+        "sheet": "journalists-v1.png",
+        "cols": 3,
+        "rows": 2,
+        "col": 1,
+        "row": 0
+      },
+      "model": "models/journalist-02.glb",
+      "preview": "models/journalist-02.babylon",
+      "meshes": 37,
+      "triangles": 7938,
+      "clips": [
+        "walk",
+        "inspect"
+      ]
+    },
+    {
+      "id": "journalist-03",
+      "name": "Виктор Грей",
+      "en": "Victor Grey",
+      "category": "journalists",
+      "footprint": null,
+      "sprite": {
+        "sheet": "journalists-v1.png",
+        "cols": 3,
+        "rows": 2,
+        "col": 2,
+        "row": 0
+      },
+      "model": "models/journalist-03.glb",
+      "preview": "models/journalist-03.babylon",
+      "meshes": 40,
+      "triangles": 9146,
+      "clips": [
+        "walk",
+        "inspect"
+      ]
+    },
+    {
+      "id": "journalist-04",
+      "name": "Ада Брукс",
+      "en": "Ada Brooks",
+      "category": "journalists",
+      "footprint": null,
+      "sprite": {
+        "sheet": "journalists-v1.png",
+        "cols": 3,
+        "rows": 2,
+        "col": 0,
+        "row": 1
+      },
+      "model": "models/journalist-04.glb",
+      "preview": "models/journalist-04.babylon",
+      "meshes": 47,
+      "triangles": 11234,
+      "clips": [
+        "walk",
+        "inspect"
+      ]
+    },
+    {
+      "id": "journalist-05",
+      "name": "Игорь Стилл",
+      "en": "Igor Still",
+      "category": "journalists",
+      "footprint": null,
+      "sprite": {
+        "sheet": "journalists-v1.png",
+        "cols": 3,
+        "rows": 2,
+        "col": 1,
+        "row": 1
+      },
+      "model": "models/journalist-05.glb",
+      "preview": "models/journalist-05.babylon",
+      "meshes": 40,
+      "triangles": 8766,
+      "clips": [
+        "walk",
+        "inspect"
+      ]
+    },
+    {
+      "id": "journalist-06",
+      "name": "Вера Кросс",
+      "en": "Vera Cross",
+      "category": "journalists",
+      "footprint": null,
+      "sprite": {
+        "sheet": "journalists-v1.png",
+        "cols": 3,
+        "rows": 2,
+        "col": 2,
+        "row": 1
+      },
+      "model": "models/journalist-06.glb",
+      "preview": "models/journalist-06.babylon",
+      "meshes": 37,
+      "triangles": 7954,
+      "clips": [
+        "walk",
+        "inspect"
+      ]
+    },
+    {
+      "id": "seawall",
+      "name": "Береговая дамба",
+      "en": "Seawall",
+      "category": "infrastructure",
+      "footprint": [
+        2,
+        1
+      ],
+      "sprite": {
+        "sheet": "infrastructure-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 0,
+        "row": 0
+      },
+      "model": "models/seawall.glb",
+      "preview": "models/seawall.babylon",
+      "meshes": 16,
+      "triangles": 444,
+      "clips": []
+    },
+    {
+      "id": "pump-station",
+      "name": "Насосная",
+      "en": "Pump station",
+      "category": "infrastructure",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "infrastructure-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 1,
+        "row": 0
+      },
+      "model": "models/pump-station.glb",
+      "preview": "models/pump-station.babylon",
+      "meshes": 39,
+      "triangles": 1072,
+      "clips": []
+    },
+    {
+      "id": "weather-station",
+      "name": "Метеостанция",
+      "en": "Weather station",
+      "category": "infrastructure",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "infrastructure-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 2,
+        "row": 0
+      },
+      "model": "models/weather-station.glb",
+      "preview": "models/weather-station.babylon",
+      "meshes": 39,
+      "triangles": 1856,
+      "clips": []
+    },
+    {
+      "id": "press-center",
+      "name": "Пресс-центр",
+      "en": "Press center",
+      "category": "infrastructure",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "infrastructure-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 0,
+        "row": 1
+      },
+      "model": "models/press-center.glb",
+      "preview": "models/press-center.babylon",
+      "meshes": 41,
+      "triangles": 988,
+      "clips": []
+    },
+    {
+      "id": "news-office",
+      "name": "Редакция",
+      "en": "News office",
+      "category": "infrastructure",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "infrastructure-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 1,
+        "row": 1
+      },
+      "model": "models/news-office.glb",
+      "preview": "models/news-office.babylon",
+      "meshes": 67,
+      "triangles": 1300,
+      "clips": []
+    },
+    {
+      "id": "beach-zone",
+      "name": "Пляжная зона",
+      "en": "Beach zone",
+      "category": "infrastructure",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "infrastructure-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 2,
+        "row": 1
+      },
+      "model": "models/beach-zone.glb",
+      "preview": "models/beach-zone.babylon",
+      "meshes": 20,
+      "triangles": 2660,
+      "clips": []
+    },
+    {
+      "id": "open-air-stage",
+      "name": "Открытая сцена",
+      "en": "Open-air stage",
+      "category": "infrastructure",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "infrastructure-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 0,
+        "row": 2
+      },
+      "model": "models/open-air-stage.glb",
+      "preview": "models/open-air-stage.babylon",
+      "meshes": 16,
+      "triangles": 688,
+      "clips": []
+    },
+    {
+      "id": "museum",
+      "name": "Островной музей",
+      "en": "Island museum",
+      "category": "infrastructure",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "infrastructure-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 1,
+        "row": 2
+      },
+      "model": "models/museum.glb",
+      "preview": "models/museum.babylon",
+      "meshes": 35,
+      "triangles": 980,
+      "clips": []
+    },
+    {
+      "id": "sealed-entrance",
+      "name": "Герметичный вход",
+      "en": "Sealed entrance",
+      "category": "infrastructure",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "infrastructure-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 2,
+        "row": 2
+      },
+      "model": "models/sealed-entrance.glb",
+      "preview": "models/sealed-entrance.babylon",
+      "meshes": 18,
+      "triangles": 4132,
+      "clips": []
+    },
+    {
+      "id": "cafe-l1",
+      "name": "Кафе · 1",
+      "en": "Cafe · 1",
+      "category": "upgrades",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "upgrades-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 0,
+        "row": 0
+      },
+      "model": "models/cafe-l1.glb",
+      "preview": "models/cafe-l1.babylon",
+      "meshes": 43,
+      "triangles": 1156,
+      "clips": []
+    },
+    {
+      "id": "cafe-l2",
+      "name": "Кафе · 2",
+      "en": "Cafe · 2",
+      "category": "upgrades",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "upgrades-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 1,
+        "row": 0
+      },
+      "model": "models/cafe-l2.glb",
+      "preview": "models/cafe-l2.babylon",
+      "meshes": 47,
+      "triangles": 1204,
+      "clips": []
+    },
+    {
+      "id": "cafe-l3",
+      "name": "Кафе · 3",
+      "en": "Cafe · 3",
+      "category": "upgrades",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "upgrades-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 2,
+        "row": 0
+      },
+      "model": "models/cafe-l3.glb",
+      "preview": "models/cafe-l3.babylon",
+      "meshes": 52,
+      "triangles": 1336,
+      "clips": []
+    },
+    {
+      "id": "generator-l1",
+      "name": "Генератор · 1",
+      "en": "Generator · 1",
+      "category": "upgrades",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "upgrades-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 0,
+        "row": 1
+      },
+      "model": "models/generator-l1.glb",
+      "preview": "models/generator-l1.babylon",
+      "meshes": 18,
+      "triangles": 1452,
+      "clips": []
+    },
+    {
+      "id": "generator-l2",
+      "name": "Генератор · 2",
+      "en": "Generator · 2",
+      "category": "upgrades",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "upgrades-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 1,
+        "row": 1
+      },
+      "model": "models/generator-l2.glb",
+      "preview": "models/generator-l2.babylon",
+      "meshes": 22,
+      "triangles": 1500,
+      "clips": []
+    },
+    {
+      "id": "generator-l3",
+      "name": "Генератор · 3",
+      "en": "Generator · 3",
+      "category": "upgrades",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "upgrades-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 2,
+        "row": 1
+      },
+      "model": "models/generator-l3.glb",
+      "preview": "models/generator-l3.babylon",
+      "meshes": 45,
+      "triangles": 1956,
+      "clips": []
+    },
+    {
+      "id": "statue-l1",
+      "name": "Идол Ктулху · 1",
+      "en": "Cthulhu idol · 1",
+      "category": "upgrades",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "upgrades-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 0,
+        "row": 2
+      },
+      "model": "models/statue-l1.glb",
+      "preview": "models/statue-l1.babylon",
+      "meshes": 41,
+      "triangles": 5840,
+      "clips": []
+    },
+    {
+      "id": "statue-l2",
+      "name": "Идол Ктулху · 2",
+      "en": "Cthulhu idol · 2",
+      "category": "upgrades",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "upgrades-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 1,
+        "row": 2
+      },
+      "model": "models/statue-l2.glb",
+      "preview": "models/statue-l2.babylon",
+      "meshes": 49,
+      "triangles": 6160,
+      "clips": []
+    },
+    {
+      "id": "statue-l3",
+      "name": "Идол Ктулху · 3",
+      "en": "Cthulhu idol · 3",
+      "category": "upgrades",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "upgrades-v1.png",
+        "cols": 3,
+        "rows": 3,
+        "col": 2,
+        "row": 2
+      },
+      "model": "models/statue-l3.glb",
+      "preview": "models/statue-l3.babylon",
+      "meshes": 61,
+      "triangles": 6312,
+      "clips": []
+    },
+    {
+      "id": "deity-cthulhu",
+      "name": "Ктулху",
+      "en": "Cthulhu",
+      "category": "deities",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "deities-v1.png",
+        "cols": 3,
+        "rows": 1,
+        "col": 0,
+        "row": 0
+      },
+      "model": "models/deity-cthulhu.glb",
+      "preview": "models/deity-cthulhu.babylon",
+      "meshes": 49,
+      "triangles": 6160,
+      "clips": []
+    },
+    {
+      "id": "deity-moloch",
+      "name": "Молох",
+      "en": "Moloch",
+      "category": "deities",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "deities-v1.png",
+        "cols": 3,
+        "rows": 1,
+        "col": 1,
+        "row": 0
+      },
+      "model": "models/deity-moloch.glb",
+      "preview": "models/deity-moloch.babylon",
+      "meshes": 42,
+      "triangles": 6168,
+      "clips": []
+    },
+    {
+      "id": "deity-dagon",
+      "name": "Дагон",
+      "en": "Dagon",
+      "category": "deities",
+      "footprint": [
+        2,
+        2
+      ],
+      "sprite": {
+        "sheet": "deities-v1.png",
+        "cols": 3,
+        "rows": 1,
+        "col": 2,
+        "row": 0
+      },
+      "model": "models/deity-dagon.glb",
+      "preview": "models/deity-dagon.babylon",
+      "meshes": 49,
+      "triangles": 5884,
+      "clips": []
+    }
+  ]
+}

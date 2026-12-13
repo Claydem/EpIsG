@@ -1,0 +1,110 @@
+{
+  "repository": "https://github.com/scenario-labs/skills",
+  "commit": "5786accd3bb6d79808330230c698898862e8a1d4",
+  "installed_on": "2026-09-29",
+  "install_root": ".agents/skills",
+  "skills": [
+    "scenario",
+    "scenario-3d",
+    "scenario-asset-analysis",
+    "scenario-consistency",
+    "scenario-game-assets",
+    "scenario-image",
+    "scenario-image-editing",
+    "scenario-meshy",
+    "scenario-refine-loop",
+    "scenario-skyboxes",
+    "scenario-textures"
+  ],
+  "license": "MIT",
+  "license_file": "docs/third-party/scenario-skills.LICENSE",
+  "license_sha256": "fbe0c4a68fd93b739dc3ecbba960581600b8db3c3a8d57feba069f2f22865dfb",
+  "upstream_files_modified": false,
+  "files": [
+    {
+      "path": ".agents/skills/scenario/SKILL.md",
+      "sha256": "cd5c09250b80782c924d6de34b482e9919ef82cb28d9a8c3c4ba178bc371d52f",
+      "bytes": 24632
+    },
+    {
+      "path": ".agents/skills/scenario/references/setup.md",
+      "sha256": "b4bd25d5a04c525eaa9dc8e8a6937a182bd21be3cdc1a389c5583adf995d578a",
+      "bytes": 4359
+    },
+    {
+      "path": ".agents/skills/scenario/references/shared-assets.md",
+      "sha256": "a9286504d8fcc51b534a83441a130bb87ffa1b72d9b4d6fb24e74c3868da9550",
+      "bytes": 6372
+    },
+    {
+      "path": ".agents/skills/scenario-3d/SKILL.md",
+      "sha256": "29696ade800875bacc24a333f404f5926b72e2c91ede204877370c94391bfbf0",
+      "bytes": 12101
+    },
+    {
+      "path": ".agents/skills/scenario-asset-analysis/SKILL.md",
+      "sha256": "178e0e217b030d17c0129f9e483510cad8c21b2f859581177a5853cc4e5db87b",
+      "bytes": 7054
+    },
+    {
+      "path": ".agents/skills/scenario-consistency/SKILL.md",
+      "sha256": "9bef8726f10a1e7ab50526b245deb641b936b6ed61fffe2c73feb2674d977f1d",
+      "bytes": 14527
+    },
+    {
+      "path": ".agents/skills/scenario-game-assets/README.md",
+      "sha256": "c8615617964de838e778feafdce59ede93b186facfae19a6c56a725b7c897f5a",
+      "bytes": 1166
+    },
+    {
+      "path": ".agents/skills/scenario-game-assets/SKILL.md",
+      "sha256": "e0ddc118ceb24b0a8d5aa6124b26adc9101073ff29c18aa518c698eba9846073",
+      "bytes": 16980
+    },
+    {
+      "path": ".agents/skills/scenario-game-assets/isometric-templates.json",
+      "sha256": "59551cb83d8a6c86a74a0d4690377a6bb9e80e7323dce8d9db93cf249e50ff2f",
+      "bytes": 5317
+    },
+    {
+      "path": ".agents/skills/scenario-game-assets/isometric-templates.md",
+      "sha256": "4667a9a156703237a0bbec79810102daeea08898477af85bfe720c0516871dd6",
+      "bytes": 3704
+    },
+    {
+      "path": ".agents/skills/scenario-game-assets/scripts/build_isometric_templates.py",
+      "sha256": "41056f07db6ec63a543879dae1e29228ed2cb8381c9318528aa4abcbe5f427be",
+      "bytes": 4521
+    },
+    {
+      "path": ".agents/skills/scenario-image/SKILL.md",
+      "sha256": "afd83b4696873b7a3526053f47ce0a4a5fb41777e4e2b0a7bb89e8515d059982",
+      "bytes": 10141
+    },
+    {
+      "path": ".agents/skills/scenario-image-editing/SKILL.md",
+      "sha256": "e5666bba3c1e2ec06ee5279cdbfab8cfd4dbac842910cabbb0320eeb2abe64fb",
+      "bytes": 10214
+    },
+    {
+      "path": ".agents/skills/scenario-meshy/SKILL.md",
+      "sha256": "3a0301b84b018c566f34fac4b37025c227f459ab28f75be95fa900c6f87f5061",
+      "bytes": 6593
+    },
+    {
+      "path": ".agents/skills/scenario-refine-loop/SKILL.md",
+      "sha256": "3174e97231787ba096254f27cd41d722796d569899ae8315cbdf1b0b6f582afe",
+      "bytes": 7348
+    },
+    {
+      "path": ".agents/skills/scenario-skyboxes/SKILL.md",
+      "sha256": "72eb6e127b00204a482da7e4713224317585d17a596b47325f528d631caa8cd5",
+      "bytes": 6206
+    },
+    {
+      "path": ".agents/skills/scenario-textures/SKILL.md",
+      "sha256": "6587074454109127ddae23f90a6c11496fc50c335109ab64295999b9b03b6e16",
+      "bytes": 8092
+    }
+  ]
+}

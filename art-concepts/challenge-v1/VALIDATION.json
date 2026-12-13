@@ -1,0 +1,280 @@
+{
+  "checkedAt": "2026-09-15T17:08:35.924Z",
+  "models": [
+    {
+      "id": "journalist-01",
+      "bytes": 277708,
+      "triangles": 8898,
+      "animations": [
+        "walk",
+        "inspect"
+      ],
+      "valid": true
+    },
+    {
+      "id": "journalist-02",
+      "bytes": 244476,
+      "triangles": 7938,
+      "animations": [
+        "walk",
+        "inspect"
+      ],
+      "valid": true
+    },
+    {
+      "id": "journalist-03",
+      "bytes": 278168,
+      "triangles": 9146,
+      "animations": [
+        "walk",
+        "inspect"
+      ],
+      "valid": true
+    },
+    {
+      "id": "journalist-04",
+      "bytes": 338452,
+      "triangles": 11234,
+      "animations": [
+        "walk",
+        "inspect"
+      ],
+      "valid": true
+    },
+    {
+      "id": "journalist-05",
+      "bytes": 269064,
+      "triangles": 8766,
+      "animations": [
+        "walk",
+        "inspect"
+      ],
+      "valid": true
+    },
+    {
+      "id": "journalist-06",
+      "bytes": 244924,
+      "triangles": 7954,
+      "animations": [
+        "walk",
+        "inspect"
+      ],
+      "valid": true
+    },
+    {
+      "id": "seawall",
+      "bytes": 31468,
+      "triangles": 444,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "pump-station",
+      "bytes": 73452,
+      "triangles": 1072,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "weather-station",
+      "bytes": 92512,
+      "triangles": 1856,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "press-center",
+      "bytes": 72544,
+      "triangles": 988,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "news-office",
+      "bytes": 110316,
+      "triangles": 1300,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "beach-zone",
+      "bytes": 90144,
+      "triangles": 2660,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "open-air-stage",
+      "bytes": 36304,
+      "triangles": 688,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "museum",
+      "bytes": 66344,
+      "triangles": 980,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "sealed-entrance",
+      "bytes": 123540,
+      "triangles": 4132,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "cafe-l1",
+      "bytes": 80292,
+      "triangles": 1156,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "cafe-l2",
+      "bytes": 85884,
+      "triangles": 1204,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "cafe-l3",
+      "bytes": 95092,
+      "triangles": 1336,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "generator-l1",
+      "bytes": 57576,
+      "triangles": 1452,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "generator-l2",
+      "bytes": 63264,
+      "triangles": 1500,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "generator-l3",
+      "bytes": 102052,
+      "triangles": 1956,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "statue-l1",
+      "bytes": 191656,
+      "triangles": 5840,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "statue-l2",
+      "bytes": 210240,
+      "triangles": 6160,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "statue-l3",
+      "bytes": 227020,
+      "triangles": 6312,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "deity-cthulhu",
+      "bytes": 210244,
+      "triangles": 6160,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "deity-moloch",
+      "bytes": 203760,
+      "triangles": 6168,
+      "animations": [],
+      "valid": true
+    },
+    {
+      "id": "deity-dagon",
+      "bytes": 201416,
+      "triangles": 5884,
+      "animations": [],
+      "valid": true
+    }
+  ],
+  "sprites": [
+    {
+      "name": "journalists-v1.png",
+      "width": 1254,
+      "height": 1254,
+      "alpha": true,
+      "transparentPixels": 1071935,
+      "opaquePixels": 2267,
+      "visiblePixels": 449525,
+      "maxAlpha": 255,
+      "kind": "transparent cutouts"
+    },
+    {
+      "name": "infrastructure-v1.png",
+      "width": 1254,
+      "height": 1254,
+      "alpha": true,
+      "transparentPixels": 700447,
+      "opaquePixels": 914,
+      "visiblePixels": 785789,
+      "maxAlpha": 255,
+      "kind": "transparent cutouts"
+    },
+    {
+      "name": "upgrades-v1.png",
+      "width": 1536,
+      "height": 1024,
+      "alpha": true,
+      "transparentPixels": 1025170,
+      "opaquePixels": 0,
+      "visiblePixels": 489327,
+      "maxAlpha": 254,
+      "kind": "transparent cutouts"
+    },
+    {
+      "name": "deities-v1.png",
+      "width": 1942,
+      "height": 809,
+      "alpha": true,
+      "transparentPixels": 749774,
+      "opaquePixels": 1820,
+      "visiblePixels": 785973,
+      "maxAlpha": 255,
+      "kind": "transparent cutouts"
+    },
+    {
+      "name": "effects-v1.png",
+      "width": 1086,
+      "height": 1448,
+      "alpha": true,
+      "transparentPixels": 795207,
+      "opaquePixels": 378,
+      "visiblePixels": 671764,
+      "maxAlpha": 255,
+      "kind": "transparent cutouts"
+    },
+    {
+      "name": "newspaper-illustrations-v1.png",
+      "width": 1536,
+      "height": 1024,
+      "alpha": true,
+      "transparentPixels": 293337,
+      "opaquePixels": 0,
+      "visiblePixels": 1220018,
+      "maxAlpha": 254,
+      "kind": "rectangular editorial plates"
+    }
+  ]
+}

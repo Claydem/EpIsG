@@ -1,0 +1,81 @@
+﻿ПОЗЫ ПОКРОВИТЕЛЯ
+
+Оригиналы JFIF сохранены в этой папке без изменений. В игре используются прозрачные WebP из game/public/art/mentor.
+
+Для нового рисунка удобнее сразу использовать имя позы из списка ниже и прозрачный PNG или WebP. Живой персонаж — без префикса, призрак — с ghost-. Обычную позу не нужно вручную делать прозрачнее: отдельные рисунки привида показываются целиком.
+
+Основные привязки: сигара — приветствие и уверенность; подбородок — объяснения и планы; большие пальцы вверх — успех; газета — отчёты, прогноз и вопросы прессы; смущённая поза — закрытая программа и возвращение призрака; рука у лба — замороженные деньги и долги.
+
+bashful-close — подготовленный дополнительный вариант для будущих реплик. Остальные варианты используются напрямую или как запасная поза.
+
+neutral.webp
+Спокойная улыбка, сигара
+Оригинал: Gemini_Generated_Image_w8y8xsw8y8xsw8y8.jfif
+
+thinking.webp
+Рука у подбородка, размышление
+Оригинал: Gemini_Generated_Image_7w64f77w64f77w64.jfif
+
+pleased.webp
+Два больших пальца вверх, одобрение
+Оригинал: Gemini_Generated_Image_i70zs0i70zs0i70z.jfif
+
+serious.webp
+Обеспокоен, приподнятые плечи
+Оригинал: Gemini_Generated_Image_44ik1i44ik1i44ik.jfif
+
+frustrated.webp
+Усталость, держится за переносицу
+Оригинал: Gemini_Generated_Image_2tsqaf2tsqaf2tsq.jfif
+
+news.webp
+Читает развёрнутую газету
+Оригинал: Gemini_Generated_Image_btwtcubtwtcubtwt.jfif
+
+news-angry.webp
+Злится из-за газеты
+Оригинал: Gemini_Generated_Image_8njo958njo958njo.jfif
+
+news-shocked.webp
+Удивлён новостями, сложенная газета
+Оригинал: Gemini_Generated_Image_go9r53go9r53go9r.jfif
+
+bashful.webp
+Смущённая просьба, соединённые пальцы
+Оригинал: Gemini_Generated_Image_i3urddi3urddi3ur.jfif
+
+bashful-close.webp
+Смущённая улыбка, крупный план
+Оригинал: Gemini_Generated_Image_nzsbkdnzsbkdnzsb.jfif
+
+ghost-neutral.webp
+Призрак с сигарой
+Оригинал: Gemini_Generated_Image_5mcaz65mcaz65mca.jfif
+
+ghost-thinking.webp
+Задумчивый призрак
+Оригинал: Gemini_Generated_Image_gqjutgqjutgqjutg.jfif
+
+ghost-serious.webp
+Обеспокоенный призрак, рука за шеей
+Оригинал: Gemini_Generated_Image_ieiba0ieiba0ieib.jfif
+
+ghost-frustrated.webp
+Призрак держится за лоб
+Оригинал: Gemini_Generated_Image_v71xev71xev71xev.jfif
+
+ghost-bashful.webp
+Смущённый призрак, соединённые пальцы
+Оригинал: Gemini_Generated_Image_c38v48c38v48c38v.jfif
+
+ghost-news-angry.webp
+Призрак злится из-за газеты
+Оригинал: Gemini_Generated_Image_ezqq2kezqq2kezqq.jfif
+
+ghost-news.webp
+Призрак читает развёрнутую газету
+Оригинал: Gemini_Generated_Image_vghkmgvghkmgvghk.jfif
+
+ghost-explaining.webp
+Призрак с разведёнными руками
+Оригинал: Gemini_Generated_Image_zgi0eizgi0eizgi0.jfif

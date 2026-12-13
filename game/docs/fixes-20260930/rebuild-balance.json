@@ -1,0 +1,371 @@
+{
+  "strategy": "Pier + cafe; claim reopening reward after three arrivals; build toilet; run two days without new construction or crisis intervention.",
+  "limitations": "Deterministic scripted openings, not novice playtests or a long-run balance guarantee.",
+  "rows": [
+    {
+      "difficulty": "relaxed",
+      "seed": 8917,
+      "cash": 2911,
+      "minimumCash": 1200,
+      "trust": 44,
+      "dayTwoProfit": 815,
+      "bankruptDays": 0,
+      "visitors": 88
+    },
+    {
+      "difficulty": "relaxed",
+      "seed": 17834,
+      "cash": 2933,
+      "minimumCash": 1200,
+      "trust": 44,
+      "dayTwoProfit": 845,
+      "bankruptDays": 0,
+      "visitors": 88
+    },
+    {
+      "difficulty": "relaxed",
+      "seed": 26751,
+      "cash": 2911,
+      "minimumCash": 1200,
+      "trust": 44,
+      "dayTwoProfit": 838,
+      "bankruptDays": 0,
+      "visitors": 88
+    },
+    {
+      "difficulty": "relaxed",
+      "seed": 35668,
+      "cash": 2926,
+      "minimumCash": 1200,
+      "trust": 44,
+      "dayTwoProfit": 838,
+      "bankruptDays": 0,
+      "visitors": 88
+    },
+    {
+      "difficulty": "relaxed",
+      "seed": 44585,
+      "cash": 2926,
+      "minimumCash": 1200,
+      "trust": 44,
+      "dayTwoProfit": 830,
+      "bankruptDays": 0,
+      "visitors": 88
+    },
+    {
+      "difficulty": "relaxed",
+      "seed": 53502,
+      "cash": 2908,
+      "minimumCash": 1200,
+      "trust": 44,
+      "dayTwoProfit": 823,
+      "bankruptDays": 0,
+      "visitors": 89
+    },
+    {
+      "difficulty": "relaxed",
+      "seed": 62419,
+      "cash": 2922,
+      "minimumCash": 1200,
+      "trust": 45,
+      "dayTwoProfit": 830,
+      "bankruptDays": 0,
+      "visitors": 89
+    },
+    {
+      "difficulty": "relaxed",
+      "seed": 71336,
+      "cash": 2926,
+      "minimumCash": 1200,
+      "trust": 44,
+      "dayTwoProfit": 838,
+      "bankruptDays": 0,
+      "visitors": 88
+    },
+    {
+      "difficulty": "relaxed",
+      "seed": 80253,
+      "cash": 2933,
+      "minimumCash": 1200,
+      "trust": 44,
+      "dayTwoProfit": 845,
+      "bankruptDays": 0,
+      "visitors": 88
+    },
+    {
+      "difficulty": "relaxed",
+      "seed": 89170,
+      "cash": 2911,
+      "minimumCash": 1200,
+      "trust": 44,
+      "dayTwoProfit": 815,
+      "bankruptDays": 0,
+      "visitors": 88
+    },
+    {
+      "difficulty": "standard",
+      "seed": 8917,
+      "cash": 2097,
+      "minimumCash": 800,
+      "trust": 34,
+      "dayTwoProfit": 605,
+      "bankruptDays": 0,
+      "visitors": 66
+    },
+    {
+      "difficulty": "standard",
+      "seed": 17834,
+      "cash": 2135,
+      "minimumCash": 800,
+      "trust": 34,
+      "dayTwoProfit": 620,
+      "bankruptDays": 0,
+      "visitors": 66
+    },
+    {
+      "difficulty": "standard",
+      "seed": 26751,
+      "cash": 2123,
+      "minimumCash": 800,
+      "trust": 34,
+      "dayTwoProfit": 627,
+      "bankruptDays": 0,
+      "visitors": 67
+    },
+    {
+      "difficulty": "standard",
+      "seed": 35668,
+      "cash": 2138,
+      "minimumCash": 800,
+      "trust": 35,
+      "dayTwoProfit": 627,
+      "bankruptDays": 0,
+      "visitors": 67
+    },
+    {
+      "difficulty": "standard",
+      "seed": 44585,
+      "cash": 2109,
+      "minimumCash": 800,
+      "trust": 34,
+      "dayTwoProfit": 605,
+      "bankruptDays": 0,
+      "visitors": 67
+    },
+    {
+      "difficulty": "standard",
+      "seed": 53502,
+      "cash": 2112,
+      "minimumCash": 800,
+      "trust": 34,
+      "dayTwoProfit": 620,
+      "bankruptDays": 0,
+      "visitors": 66
+    },
+    {
+      "difficulty": "standard",
+      "seed": 62419,
+      "cash": 2124,
+      "minimumCash": 800,
+      "trust": 34,
+      "dayTwoProfit": 620,
+      "bankruptDays": 0,
+      "visitors": 67
+    },
+    {
+      "difficulty": "standard",
+      "seed": 71336,
+      "cash": 2112,
+      "minimumCash": 800,
+      "trust": 34,
+      "dayTwoProfit": 612,
+      "bankruptDays": 0,
+      "visitors": 66
+    },
+    {
+      "difficulty": "standard",
+      "seed": 80253,
+      "cash": 2101,
+      "minimumCash": 800,
+      "trust": 34,
+      "dayTwoProfit": 597,
+      "bankruptDays": 0,
+      "visitors": 67
+    },
+    {
+      "difficulty": "standard",
+      "seed": 89170,
+      "cash": 2124,
+      "minimumCash": 800,
+      "trust": 35,
+      "dayTwoProfit": 620,
+      "bankruptDays": 0,
+      "visitors": 67
+    },
+    {
+      "difficulty": "challenging",
+      "seed": 8917,
+      "cash": 1062,
+      "minimumCash": 200,
+      "trust": 20,
+      "dayTwoProfit": 355,
+      "bankruptDays": 0,
+      "visitors": 47
+    },
+    {
+      "difficulty": "challenging",
+      "seed": 17834,
+      "cash": 1018,
+      "minimumCash": 200,
+      "trust": 21,
+      "dayTwoProfit": 326,
+      "bankruptDays": 0,
+      "visitors": 47
+    },
+    {
+      "difficulty": "challenging",
+      "seed": 26751,
+      "cash": 1006,
+      "minimumCash": 200,
+      "trust": 20,
+      "dayTwoProfit": 348,
+      "bankruptDays": 0,
+      "visitors": 44
+    },
+    {
+      "difficulty": "challenging",
+      "seed": 35668,
+      "cash": 942,
+      "minimumCash": 200,
+      "trust": 20,
+      "dayTwoProfit": 348,
+      "bankruptDays": 0,
+      "visitors": 41
+    },
+    {
+      "difficulty": "challenging",
+      "seed": 44585,
+      "cash": 1013,
+      "minimumCash": 200,
+      "trust": 20,
+      "dayTwoProfit": 355,
+      "bankruptDays": 0,
+      "visitors": 44
+    },
+    {
+      "difficulty": "challenging",
+      "seed": 53502,
+      "cash": 999,
+      "minimumCash": 200,
+      "trust": 20,
+      "dayTwoProfit": 326,
+      "bankruptDays": 0,
+      "visitors": 44
+    },
+    {
+      "difficulty": "challenging",
+      "seed": 62419,
+      "cash": 1062,
+      "minimumCash": 200,
+      "trust": 21,
+      "dayTwoProfit": 355,
+      "bankruptDays": 0,
+      "visitors": 47
+    },
+    {
+      "difficulty": "challenging",
+      "seed": 71336,
+      "cash": 1036,
+      "minimumCash": 200,
+      "trust": 20,
+      "dayTwoProfit": 348,
+      "bankruptDays": 0,
+      "visitors": 44
+    },
+    {
+      "difficulty": "challenging",
+      "seed": 80253,
+      "cash": 954,
+      "minimumCash": 200,
+      "trust": 20,
+      "dayTwoProfit": 333,
+      "bankruptDays": 0,
+      "visitors": 44
+    },
+    {
+      "difficulty": "challenging",
+      "seed": 89170,
+      "cash": 969,
+      "minimumCash": 200,
+      "trust": 20,
+      "dayTwoProfit": 326,
+      "bankruptDays": 0,
+      "visitors": 44
+    }
+  ],
+  "summary": [
+    {
+      "difficulty": "relaxed",
+      "runs": 10,
+      "cash": [
+        2908,
+        2933
+      ],
+      "minimumCash": [
+        1200,
+        1200
+      ],
+      "dayTwoProfit": [
+        815,
+        845
+      ],
+      "trust": [
+        44,
+        45
+      ],
+      "bankruptRuns": 0
+    },
+    {
+      "difficulty": "standard",
+      "runs": 10,
+      "cash": [
+        2097,
+        2138
+      ],
+      "minimumCash": [
+        800,
+        800
+      ],
+      "dayTwoProfit": [
+        597,
+        627
+      ],
+      "trust": [
+        34,
+        35
+      ],
+      "bankruptRuns": 0
+    },
+    {
+      "difficulty": "challenging",
+      "runs": 10,
+      "cash": [
+        942,
+        1062
+      ],
+      "minimumCash": [
+        200,
+        200
+      ],
+      "dayTwoProfit": [
+        326,
+        355
+      ],
+      "trust": [
+        20,
+        21
+      ],
+      "bankruptRuns": 0
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "samples": 273,
+  "fps": 9.2,
+  "frameP50Ms": 105.8,
+  "frameP95Ms": 135,
+  "maxFrameMs": 287.4,
+  "sceneFrameCpuMs": 88.8,
+  "drawCalls": 7310,
+  "meshes": 6982,
+  "activeMeshes": 3819,
+  "vertices": 791769,
+  "materials": 1786,
+  "textures": 7,
+  "renderSize": [
+    1280,
+    720
+  ]
+}

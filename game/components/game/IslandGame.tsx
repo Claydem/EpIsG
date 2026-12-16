@@ -606,7 +606,10 @@ export default function IslandGame() {
       : MISSIONS[s.mission],
     day = sim.current.day;
   const sound = useSoundscape(menuOpen ? 'surface' : layer, !menuOpen && isRitualNight(s.tick), menuOpen || briefingPending(s) || reviewPage !== null);
-  const programGuests=s.guests.filter(g=>g.status!=='leaving'&&g.age>=18);
+  const programGuests = s.guests
+    .filter((g) => g.status !== 'leaving' && g.age >= 18)
+    .sort((a, b) => Number(!!b.nightGuest) - Number(!!a.nightGuest));
+  const eveningGuestCount = programGuests.filter((g) => g.nightGuest).length;
   const latest = s.messages[0];
   const unlocked = (feature: Feature) => featureUnlocked(s, feature);
   const expansionFeature: Feature = layer === 'underground' ? 'underground' : 'territory';
@@ -748,6 +751,7 @@ export default function IslandGame() {
       name === 'budget' ||
       name === 'club' ||
       name === 'vip' ||
+      name === 'districts' ||
       name === 'territory'
         ? name === 'territory' ? expansionFeature : name
         : null;
@@ -1017,6 +1021,11 @@ export default function IslandGame() {
           onClose={() => setDeskOpen(false)}
           initialTab={deskSection}
           act={act}
+          onFastForward={() => {
+            speed.current = 4;
+            setDeskOpen(false);
+            refresh();
+          }}
         />
         {!menuOpen && !briefingPending(s) && s.ghost && s.challenge.campaign.ghostComment && <aside className="ghost-comment"><MentorPortrait ghost/><p>{s.challenge.campaign.ghostComment[language]}</p><button aria-label={L('Закрыть комментарий','Dismiss comment')} onClick={()=>act(()=>{delete s.challenge.campaign.ghostComment;})}>×</button><button className="text-button" onClick={()=>act(()=>{s.challenge.campaign.commentsMuted=true;delete s.challenge.campaign.ghostComment;})}>{L('Без комментариев','Mute comments')}</button></aside>}
         <MentorDialogue
@@ -1098,7 +1107,7 @@ export default function IslandGame() {
         />
         {!menuOpen && !collapseArchive && !briefingPending(s) && <div className="expansion-controls">
           <button className={guided('territory')} disabled={!canExpand} onClick={()=>openWindow('territory')}><Map size={16}/>{layer==='surface'?L('Расширить остров','Expand island'):L('Купить комнату','Buy chamber')}</button>
-          <button disabled={!s.started} onClick={()=>openWindow('districts')}><Sparkles size={16}/>{L('Районы','Districts')} · {DISTRICT_IDS.reduce((n,id)=>n+districtLevel(s,id),0)}/{DISTRICT_IDS.length*MAX_DISTRICT_LEVEL}</button>
+          <button className={guided('districts')} disabled={!unlocked('districts')} title={!unlocked('districts') ? t(lockedReason(FEATURE_STAGE.districts)) : undefined} onClick={()=>openWindow('districts')}><Layers size={16}/>{L('Районы','Districts')}{unlocked('districts') ? ` · ${DISTRICT_IDS.reduce((n,id)=>n+districtLevel(s,id),0)}/${DISTRICT_IDS.length*MAX_DISTRICT_LEVEL}` : ''}</button>
           <button disabled={!s.started} onClick={()=>openWindow('buildings')}><Briefcase size={16}/>{L('Постройки острова','Island buildings')}</button>
           {unlocked('underground') && <button onClick={()=>{setFocusedFollower(null);openWindow('community');}}><Users size={16}/>{L('Община ордена','Order community')}</button>}
           {unlocked('budget') && (s.cash<0 || s.bankruptDays>0) && <button className="finance-warning" onClick={()=>openWindow('budget')}><Wallet size={16}/>{s.bankruptDays>=3?L('Работа остановлена: нехватка средств','Operations halted: cash shortage'):L('Касса в минусе — открыть финансы','Cash is negative — open Finance')}</button>}
@@ -1366,6 +1375,7 @@ export default function IslandGame() {
                           return;
                         }
                         if (guide?.target === 'night-practices') { openWindow('club'); return; }
+                        if (guide?.target === 'districts') { openWindow('districts'); return; }
                         if (guide?.target === 'hire') { openWindow('budget'); return; }
                         if (guide?.target === 'vip') { openWindow('vip'); return; }
                         if (guide?.target === 'speed') {
@@ -1420,6 +1430,8 @@ export default function IslandGame() {
                     >
                       {guide?.target === 'night-practices'
                         ? L('Осмотреть ночные практики', 'Inspect the night practices')
+                        : guide?.target === 'districts'
+                        ? L('Открыть районы', 'Open districts')
                         : guide?.target === 'speed'
                         ? (speed.current ? L('Ускорить время · 4×', 'Speed up · 4×') : L('Продолжить время', 'Resume time'))
                         : guide?.target === 'hire'
@@ -1537,7 +1549,7 @@ export default function IslandGame() {
               <span className="dot" />
               {sim.current.status(b)}
             </div>
-            {(() => {
+            {unlocked('districts') && (() => {
               const dId = buildingDistrict(b.kind);
               const dSpec = DISTRICTS[dId];
               const dLv = districtLevel(s, dId);
@@ -1545,18 +1557,16 @@ export default function IslandGame() {
                 <button
                   type="button"
                   className="building-district-strip"
-                  style={{ '--district-color': dSpec.color } as React.CSSProperties}
                   onClick={() => {
                     setFocusedDistrict(dId);
                     openWindow('districts');
                   }}
                 >
-                  <span className="district-dot" />
                   <div>
+                    <small>{L(`Сектор ${dSpec.code}`, `Sector ${dSpec.code}`)}</small>
                     <strong>
                       {L(dSpec.name.ru, dSpec.name.en)} · {L('Ур.', 'Lv.')} {dLv}/{MAX_DISTRICT_LEVEL}
                     </strong>
-                    <small>{L(dSpec.focusTag.ru, dSpec.focusTag.en)}</small>
                   </div>
                   <ChevronRight size={15} />
                 </button>
@@ -1807,7 +1817,7 @@ export default function IslandGame() {
         {shop && (
           <section className="build-shop" aria-label="Магазин построек">
             <div className="shop-top">
-              {shopMode === 'category' ? (
+              {shopMode === 'category' || !unlocked('districts') ? (
                 <Tabs
                   value={category}
                   onValueChange={(v) => setCategory(v as Category)}
@@ -1854,29 +1864,26 @@ export default function IslandGame() {
                             )
                           }
                         >
-                          <span
-                            className="district-tab-dot"
-                            style={{ background: d.color }}
-                          />
-                          {L(d.shortTag.ru, d.shortTag.en)} · {lv}
+                          {d.code}. {L(d.shortTag.ru, d.shortTag.en)} · {lv}
                         </TabsTrigger>
                       );
                     })}
                   </TabsList>
                 </Tabs>
               )}
-              <button
-                type="button"
-                className="shop-mode-toggle"
-                onClick={() =>
-                  setShopMode((m) => (m === 'category' ? 'district' : 'category'))
-                }
-              >
-                <Sparkles size={13} />
-                {shopMode === 'category'
-                  ? L('По районам', 'By district')
-                  : L('По категориям', 'By category')}
-              </button>
+              {unlocked('districts') && (
+                <button
+                  type="button"
+                  className="shop-mode-toggle"
+                  onClick={() =>
+                    setShopMode((m) => (m === 'category' ? 'district' : 'category'))
+                  }
+                >
+                  {shopMode === 'category'
+                    ? L('По районам', 'By district')
+                    : L('По категориям', 'By category')}
+                </button>
+              )}
               <button
                 className="shop-close"
                 aria-label="Закрыть магазин"
@@ -1896,7 +1903,7 @@ export default function IslandGame() {
                   d.cost > 0 &&
                   d.id !== 'path' &&
                   d.id !== 'corridor' &&
-                  (shopMode === 'category'
+                  (shopMode === 'category' || !unlocked('districts')
                     ? d.category === category
                     : buildingDistrict(d.id) === shopDistrict),
                 )
@@ -1936,12 +1943,11 @@ export default function IslandGame() {
                             size={13}
                           />
                         )}
-                        <span
-                          className="catalog-district-tag"
-                          style={{ '--district-color': dist.color } as React.CSSProperties}
-                        >
-                          {L(dist.shortTag.ru, dist.shortTag.en)}
-                        </span>
+                        {unlocked('districts') && (
+                          <span className="catalog-district-tag">
+                            {L(dist.shortTag.ru, dist.shortTag.en)}
+                          </span>
+                        )}
                       </span>
                       <strong>{d.god ? L({cthulhu:'Ктулху',moloch:'Молох',dagon:'Дагон'}[d.god],{cthulhu:'Cthulhu',moloch:'Moloch',dagon:'Dagon'}[d.god]) : d.name}</strong>
                       <small>
@@ -2125,8 +2131,8 @@ export default function IslandGame() {
               <DialogDescription>
                 {windowName === 'districts'
                   ? L(
-                      'Развивайте и улучшайте пять специализированных районов — качество и глубина важнее бесконечной застройки.',
-                      'Develop and upgrade five specialized districts — depth and mastery beat spamming copies.',
+                      'Пять секторов курорта. Повышение уровня усиливает все объекты выбранного направления.',
+                      'Five resort sectors. Raising a level strengthens every facility in that sector.',
                     )
                   : windowName === 'sound' ? L('Музыка и звуки вашего острова.', 'Music and sounds of your island.') : windowName === 'community' ? L('Распорядок, роли и знания вашей общины.', 'The schedule, roles and knowledge of your community.') : windowName === 'buildings' ? L('Очереди, простой и повреждения — с переходом к нужному объекту.', 'Queues, closures and damage, with a shortcut to each building.') : windowName === 'graphics'
                   ? L('Настройте изображение под свой компьютер.', 'Adjust the picture for your computer.')
@@ -2508,7 +2514,7 @@ export default function IslandGame() {
                 {!nightLesson && <>
                 {miniMode !== 'ceremony' && isParkDaytime(s.tick) && <div className="night-program-note">
                   <strong>{L('Ночные практики: 20:00–08:00','Night practices: 20:00–08:00')}</strong>
-                  <p>{L('Днём пригласите до шести гостей на вечер. Они дождутся открытия у молельни.', 'Invite up to six evening guests during the day. They wait by the chapel until opening.')}</p>
+                  <p>{L('После 20:00 до трёх гостей останутся у молельни автоматически. При желании выберите конкретных посетителей заранее днём (до шести) или вызовите гостя в клуб ночью.', 'After 20:00, up to three guests stay by the chapel automatically. You can also invite specific visitors in advance during the day (up to six), or summon a guest in the club at night.')}</p>
                   <button className="secondary" onClick={()=>{speed.current=4;setWindow(null);refresh();}}>{L('Вернуться на остров · скорость ×4','Return to island · speed ×4')}</button>
                 </div>}
                 {miniMode !== 'ceremony' && (
@@ -2517,26 +2523,50 @@ export default function IslandGame() {
                     <span>
                       {programGuests.length
                         ? `${programGuests[targetIndex % programGuests.length].name}, ${programGuests[targetIndex % programGuests.length].age} лет`
-                        : 'На острове нет посетителей'}
+                        : isRitualNight(s.tick)
+                          ? L('У молельни пока никого нет', 'No evening guests at the chapel yet')
+                          : 'На острове нет посетителей'}
                     </span>
-                    <button
-                      className="text-button"
-                      onClick={() => setTargetIndex((v) => v + 1)}
-                    >
-                      Следующий <ArrowRight size={14} />
-                    </button>
+                    {programGuests.length > 1 && (
+                      <button
+                        className="text-button"
+                        onClick={() => setTargetIndex((v) => v + 1)}
+                      >
+                        Следующий <ArrowRight size={14} />
+                      </button>
+                    )}
                   </div>
                 )}
                 {miniMode!=='ceremony' && isParkDaytime(s.tick) && programGuests.length>0 && <div className="night-invitation">
-                  <span>{programGuests[targetIndex%programGuests.length].nightGuest?L('Гость приглашён на вечер','Guest invited for the evening'):L('Обычный дневной посетитель','Regular day visitor')}</span>
+                  <span>
+                    {programGuests[targetIndex%programGuests.length].nightGuest
+                      ? L(`Гость приглашён на вечер (${eveningGuestCount}/6)`, `Guest invited for the evening (${eveningGuestCount}/6)`)
+                      : L(`Обычный дневной посетитель · приглашено ${eveningGuestCount}/6`, `Regular day visitor · invited ${eveningGuestCount}/6`)}
+                  </span>
                   <button className="secondary" disabled={!isParkDaytime(s.tick)} onClick={()=>act(()=>sim.current.reserveNightGuest(programGuests[targetIndex%programGuests.length].id))}>
                     {programGuests[targetIndex%programGuests.length].nightGuest?L('Отменить приглашение','Cancel invitation'):L('Пригласить на вечер','Invite for the evening')}
+                  </button>
+                </div>}
+                {miniMode!=='ceremony' && isRitualNight(s.tick) && sim.current.operational('hall') && eveningGuestCount < 6 && <div className="night-invitation">
+                  <span>
+                    {eveningGuestCount > 0
+                      ? L(`Гостей на вечерней программе: ${eveningGuestCount}/6`, `Evening programme guests: ${eveningGuestCount}/6`)
+                      : L('Вызовите гостя на закрытый вечерний приём', 'Invite a guest to the private evening reception')}
+                  </span>
+                  <button
+                    className="secondary"
+                    disabled={s.challenge.evacuating || !sim.current.operational('pier')}
+                    onClick={() => act(() => sim.current.summonNightGuest())}
+                  >
+                    {L('Пригласить гостя в клуб', 'Invite guest to club')}
                   </button>
                 </div>}
                 <button
                   className={guided('program', 'primary full')}
                   disabled={
                     day === s.lastOperationDay ||
+                    s.cash < 120 ||
+                    !sim.current.operational('chapel') ||
                     (miniMode!=='ceremony' && (!isRitualNight(s.tick)||!programGuests.length)) ||
                     (miniMode !== 'ceremony' &&
                       !sim.current.availableStatue())
@@ -2547,11 +2577,17 @@ export default function IslandGame() {
                     ? 'Следующая программа — завтра'
                     : 'Подготовить программу · $120'}
                 </button>
-                {day === s.lastOperationDay && (
+                {day === s.lastOperationDay ? (
                   <p className="fine-print">
-                    Служителям нужен отдых. Следующая церемония — завтра.
+                    {L('Служителям нужен отдых. Следующая программа откроется в 08:00.', 'The attendants need rest. The next programme opens at 08:00.')}
                   </p>
-                )}
+                ) : s.cash < 120 ? (
+                  <p className="fine-print">{L('Для подготовки нужно $120.', '$120 is required for preparation.')}</p>
+                ) : !sim.current.operational('chapel') ? (
+                  <p className="fine-print">{L('Обеспечьте свободный проход к молельне.', 'Ensure clear access to the chapel.')}</p>
+                ) : miniMode !== 'ceremony' && isRitualNight(s.tick) && !programGuests.length ? (
+                  <p className="fine-print">{L('Пригласите гостя в клуб кнопкой выше, чтобы начать практику.', 'Invite a guest to the club above to begin the practice.')}</p>
+                ) : null}
                 {unlocked('underground') && (
                   <div className="statue-capacity">
                     <small>Последователи ордена</small>

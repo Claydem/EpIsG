@@ -2,6 +2,7 @@ import { CATALOG, type Building, type BuildingKind } from './content.ts';
 import type { DistrictId } from './challenge-types.ts';
 import type { GameState, Simulation } from './simulation.ts';
 import { essenceChange } from './media.ts';
+import { FEATURE_STAGE, featureUnlocked, lockedReason } from './progression.ts';
 
 export type { DistrictId };
 
@@ -17,11 +18,11 @@ export const MAX_DISTRICT_LEVEL = 5;
 
 export interface DistrictSpec {
   id: DistrictId;
+  code: 'I' | 'II' | 'III' | 'IV' | 'V';
   name: { ru: string; en: string };
   shortTag: { ru: string; en: string };
   focusTag: { ru: string; en: string };
   summary: { ru: string; en: string };
-  occultHint: { ru: string; en: string };
   bonusPerLevel: { ru: string; en: string };
   color: string;
   art: string;
@@ -32,66 +33,57 @@ export interface DistrictSpec {
 export const DISTRICTS: Record<DistrictId, DistrictSpec> = {
   commerce: {
     id: 'commerce',
+    code: 'I',
     name: { ru: 'Золотая набережная', en: 'Golden Promenade' },
-    shortTag: { ru: 'Деньги', en: 'Money' },
-    focusTag: { ru: 'Деньги и выручка', en: 'Money & Revenue' },
+    shortTag: { ru: 'Выручка', en: 'Commerce' },
+    focusTag: { ru: 'Выручка и снабжение', en: 'Revenue & Supply' },
     summary: {
-      ru: 'Причал, лимонадная, кафе, сувениры, казино и склад. Качайте район, чтобы каждая точка приносила максимум денег без застройки всего острова.',
-      en: 'Pier, lemonade, café, gifts, casino and warehouse. Upgrade this district to maximize income per venue instead of spamming clones.',
-    },
-    occultHint: {
-      ru: 'Позолоченные флюгеры-совы и скрытые спирали удачи в мозаике террас.',
-      en: 'Gilded owl weathervanes and lucky spiral inlays hidden in the patio tiles.',
+      ru: 'Торговый берег: причал, лимонадная, кафе, лавки, казино и склад. Повышение уровня увеличивает выручку заведений сектора и сокращает расходы на снабжение.',
+      en: 'Commercial waterfront: pier, lemonade stand, café, shops, casino and warehouse. Raising the level increases sector venue revenue and lowers supply costs.',
     },
     bonusPerLevel: {
       ru: '+14% выручки · −8% затрат на снабжение за уровень',
       en: '+14% venue revenue · −8% supply cost per level',
     },
-    color: '#e8b95a',
+    color: '#c6b084',
     art: '/art/districts/district-commerce.webp',
     layer: 'surface',
     kinds: ['pier', 'lemonade', 'cafe', 'gift', 'casino', 'warehouse'],
   },
   prestige: {
     id: 'prestige',
+    code: 'II',
     name: { ru: 'Резиденция элиты', en: 'Velvet Enclave' },
     shortTag: { ru: 'Престиж', en: 'Prestige' },
-    focusTag: { ru: 'Престиж и статус', en: 'Prestige & Status' },
+    focusTag: { ru: 'Престиж и репутация', en: 'Prestige & Status' },
     summary: {
-      ru: 'Бунгало, аэропорт VIP, музей, особняк и садово-парковый декор. Повышает престиж, приток богатых гостей и ускоряет снятие клейма.',
-      en: 'Bungalows, VIP airfield, museum, manor and gardens. Boosts island prestige, wealthy guest demand and stigma recovery.',
-    },
-    occultHint: {
-      ru: 'Бронзовые совы на коньках крыш и обсидиановые солнечные часы в садах.',
-      en: 'Bronze owl roof finials and obsidian obelisk sundials tucked into the palms.',
+      ru: 'Представительский сектор: резиденция, бунгало, аэродром, музей и сады. Укрепляет престиж курорта, повышает приток гостей и ускоряет восстановление репутации.',
+      en: 'Residential and guest quarter: residence, bungalows, airfield, museum and gardens. Raises resort prestige, strengthens visitor demand and speeds reputation recovery.',
     },
     bonusPerLevel: {
       ru: '+7 престижа · +5% спроса · ускоренное снятие клейма',
       en: '+7 prestige · +5% demand · faster stigma recovery',
     },
-    color: '#6ec5db',
+    color: '#9db7be',
     art: '/art/districts/district-prestige.webp',
     layer: 'surface',
     kinds: ['house', 'bungalow', 'airport', 'museum', 'garden', 'lamp', 'bench', 'bin'],
   },
   wonder: {
     id: 'wonder',
+    code: 'III',
     name: { ru: 'Бухта впечатлений', en: 'Wonder Bay' },
-    shortTag: { ru: 'Впечатления', en: 'Wonder' },
-    focusTag: { ru: 'Впечатления и азарт', en: 'Guest Experience' },
+    shortTag: { ru: 'Досуг', en: 'Leisure' },
+    focusTag: { ru: 'Досуг и отзывы', en: 'Leisure & Reviews' },
     summary: {
-      ru: 'Карусель, пляж, сцена, мини-гольф, кольцеброс, смотровая и мегапроекты. Усиливает восторг, отзывы и пропускную способность развлечений.',
-      en: 'Carousel, beach, stage, mini-golf, ring toss, lookout and megaprojects. Amplifies guest joy, reviews and attraction capacity.',
-    },
-    occultHint: {
-      ru: 'Всевидящее око на шпиле карусели и спиральные мозаики на дне бассейнов.',
-      en: 'An all-seeing spire finial on the carousel and hypnotic spiral pool mosaics.',
+      ru: 'Прогулочная зона отдыха: карусель, пляж, сцена, мини-гольф, смотровая и крупные аттракционы. Усиливает отдачу от развлечений, вместимость и оценки посетителей.',
+      en: 'Leisure promenade: carousel, beach, stage, mini-golf, lookout and flagship attractions. Improves guest enjoyment, attraction capacity and review scores.',
     },
     bonusPerLevel: {
       ru: '+12% к радости и снятию скуки · +10% мест · +4 к отзывам',
       en: '+12% joy & boredom relief · +10% seats · +4 review score',
     },
-    color: '#ef7e6e',
+    color: '#c49a89',
     art: '/art/districts/district-wonder.webp',
     layer: 'surface',
     kinds: [
@@ -109,22 +101,19 @@ export const DISTRICTS: Record<DistrictId, DistrictSpec> = {
   },
   bastion: {
     id: 'bastion',
+    code: 'IV',
     name: { ru: 'Береговой щит', en: 'Coastal Bastion' },
-    shortTag: { ru: 'Защита', en: 'Bastion' },
-    focusTag: { ru: 'Защита, энергия и пресса', en: 'Power, Defense & Press' },
+    shortTag: { ru: 'Службы', en: 'Services' },
+    focusTag: { ru: 'Энергия, защита и пресса', en: 'Power, Defense & Press' },
     summary: {
-      ru: 'Энергостанции, вода, персонал, дамбы, насосы, метеостанция и медиа-корпуса. Прокачка заменяет десятки генераторов и режет расходы.',
-      en: 'Power, water, staff, seawalls, pumps, weather station and press buildings. Upgrading replaces generator spam and slashes upkeep.',
-    },
-    occultHint: {
-      ru: 'Бронзовый трезубец на метеокуполе и охранные руны в камне дамбы.',
-      en: 'A bronze trident weathervane on the observatory and protective breakwater runes.',
+      ru: 'Инженерные и редакционные службы: энергостанции, вода, персонал, дамбы, насосы и пресса. Повышает мощность сети, снижает содержание и ограничивает ущерб от бурь.',
+      en: 'Engineering and press services: power, water, staff quarters, seawalls, pumps and media. Expands grid capacity, lowers upkeep and limits storm damage.',
     },
     bonusPerLevel: {
       ru: '+18% мощности сети · −9% содержания · −12% урона от бурь',
       en: '+18% grid power · −9% daily upkeep · −12% storm damage',
     },
-    color: '#6fb59b',
+    color: '#91b1a3',
     art: '/art/districts/district-bastion.webp',
     layer: 'surface',
     kinds: [
@@ -141,22 +130,19 @@ export const DISTRICTS: Record<DistrictId, DistrictSpec> = {
   },
   sanctum: {
     id: 'sanctum',
+    code: 'V',
     name: { ru: 'Тайное святилище', en: 'Shadow Sanctum' },
-    shortTag: { ru: 'Святилище', en: 'Sanctum' },
-    focusTag: { ru: 'Оккультная сила и ресурс', en: 'Occult Power & Essence' },
+    shortTag: { ru: 'Орден', en: 'Order' },
+    focusTag: { ru: 'Служение и прикрытие', en: 'Order & Discretion' },
     summary: {
-      ru: 'Молельня, скрытый вход, зал собраний, статуи древних богов, архив и покои. Умножает выход адренохрома и скрывает следы ритуалов.',
-      en: 'Chapel, hidden entrance, hall, ancient statues, archive and quarters. Multiplies adrenochrome yield and conceals ritual heat.',
-    },
-    occultHint: {
-      ru: 'Резной обсидиан с аметистовыми жилами, совиные маски и алтарные печати.',
-      en: 'Carved obsidian with amethyst veins, owl masks and glowing altar seals.',
+      ru: 'Закрытый контур острова: молельня, укрытый вход, зал собраний, статуи, архив и покои. Усиливает выход адренохрома, снижает усталость общины и сдерживает лишнее внимание.',
+      en: 'Restricted wing of the island: chapel, hidden entrance, hall, statues, archive and quarters. Increases adrenochrome yield, eases follower fatigue and restrains attention.',
     },
     bonusPerLevel: {
       ru: '+16% адренохрома · −10% усталости ордена · −10% внимания',
       en: '+16% adrenochrome · −10% follower fatigue · −10% ritual heat',
     },
-    color: '#b47bf0',
+    color: '#a89ac2',
     art: '/art/districts/district-sanctum.webp',
     layer: 'both',
     kinds: ['chapel', 'entrance', 'sealedEntrance', 'corridor', 'hall', 'statue', 'library', 'quarters'],
@@ -210,6 +196,7 @@ export function districtBuildings(
 
 export function districtUpgradeIssue(sim: Simulation, id: DistrictId): string | null {
   const s = sim.state;
+  if (!featureUnlocked(s, 'districts')) return lockedReason(FEATURE_STAGE.districts);
   const level = districtLevel(s, id);
   if (level >= MAX_DISTRICT_LEVEL) return 'Район уже на максимальном уровне';
   const req = districtUpgradeCost(id, level);
@@ -236,7 +223,7 @@ export function upgradeDistrict(sim: Simulation, id: DistrictId): string | null 
   s.challenge.districtLevels[id] = level + 1;
   s.revision++;
   sim.message(
-    `${DISTRICTS[id].name.ru} повышен до ур. ${level + 1}: бонусы специализации усилены!`,
+    `${DISTRICTS[id].name.ru} — уровень ${level + 1}.`,
     'good',
   );
   return null;

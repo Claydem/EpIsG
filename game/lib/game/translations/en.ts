@@ -783,4 +783,10 @@ export const EN: Record<string, string> = {
   'Браузер не поддерживает безопасную работу с сохранениями в нескольких вкладках. Откройте игру в актуальном Chrome, Edge или Firefox.': 'This browser cannot safely manage saves across tabs. Open the game in an up-to-date Chrome, Edge or Firefox.',
   'Сессия сохранения не активна. Вернитесь в меню и нажмите «Продолжить».': 'The save session is inactive. Return to the menu and choose Continue.',
   'Добавьте туалеты на свободной суше. У вас трое сотрудников; каждому заведению нужен один. Для дополнительных мест наймите людей в финансах или в карточке здания: $250 за найм и ежедневная зарплата.': 'Add toilets on clear land. You have three employees; each venue needs one. For additional venues, hire staff in Finance or on the building card: $250 to recruit, plus daily wages.',
+  'Вечерний вызов гостей доступен с 20:00 до 08:00': 'Evening guest invitations are available from 20:00 to 08:00',
+  'Во время эвакуации приём гостей приостановлен': 'Guest admissions are paused during evacuation',
+  'Нужен работающий причал': 'An operating pier is required',
+  'На острове слишком много посетителей': 'There are too many visitors on the island',
+  '{0} остался на вечернюю программу в клубе.': '{0} stayed for the club’s evening programme.',
+  '{0} прибыл по закрытому приглашению клуба.': '{0} arrived by private club invitation.',
 };

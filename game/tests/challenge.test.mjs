@@ -413,6 +413,7 @@ test('new prologue reaches the funded empire and archived rebirth using normal g
       'quality',
     ),
   );
+  assert.equal(sim.upgradeDistrict('commerce'), null);
   assert.equal(sim.invite('singer'), null);
   runUntil(() => sim.state.vip.some((v) => v.status === 'member'));
   finish();

@@ -33,7 +33,7 @@ export function openInvestigation(sim: Simulation, tutorial = false) {
       (i) => i.stage === 'research' || i.stage === 'warning',
     );
   if (active.length >= sim.settings.journalists) return null;
-  const candidates = REPORTERS.filter(
+  let candidates = REPORTERS.filter(
     (r) =>
       !(c.publishers[r.publisher].owned && c.publishers[r.publisher].funded) &&
       !c.investigations.some(
@@ -44,6 +44,16 @@ export function openInvestigation(sim: Simulation, tutorial = false) {
             i.closedUntil > s.tick),
       ),
   );
+  if (tutorial && !candidates.length) {
+    candidates = REPORTERS.filter(
+      (r) =>
+        !c.investigations.some(
+          (i) =>
+            i.reporter === r.id &&
+            (i.stage === 'research' || i.stage === 'warning'),
+        ),
+    );
+  }
   if (!candidates.length) return null;
   const topics = (Object.keys(TOPICS) as Topic[]).filter(topic => {
     if (topic === 'damage' && c.weather?.stage === 'active') return false;
@@ -185,6 +195,14 @@ export function stepInvestigations(sim: Simulation) {
     c = s.challenge;
   if (!sim.challengeUnlocked('media')) return;
   const sandbox = c.campaign.phase === 'prologue';
+  if (
+    sandbox &&
+    s.mission === 8 &&
+    !c.campaign.pactTried &&
+    !c.investigations.some((i) => i.stage === 'research' || i.stage === 'warning')
+  ) {
+    openInvestigation(sim, true);
+  }
   if (!sandbox && s.tick >= c.nextInvestigation) {
     openInvestigation(sim);
     c.nextInvestigation =

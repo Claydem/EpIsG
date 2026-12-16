@@ -15,8 +15,8 @@ export const practiceName = (mode: Practice) => L(titles[mode][0], titles[mode][
 type NightPractice = Exclude<Practice, 'ceremony'>;
 const lessonText = (mode: NightPractice) => mode === 'portal'
   ? L(
-    'Видите свет в воде? Это проход в наш зал. Днём пригласите взрослого гостя на вечер в клубе. После восьми выберите его здесь и соберите печать по эскизу. Когда линии сомкнутся, гость займёт свободное место у статуи.',
-    'See the light in the water? It opens into our hall. Invite an adult guest to stay for the evening in the club. After eight, select them here and fit the seal together using the sketch. When the lines meet, the guest takes a free place at a statue.',
+    'Видите свет в воде? Это проход в наш зал. После 20:00 до трёх гостей останутся на вечер автоматически, а нужного посетителя можно пригласить днём или вызвать прямо ночью в клубе. Выберите гостя и соберите печать по эскизу — он займёт свободное место у статуи.',
+    'See the light in the water? It opens into our hall. After 20:00, up to three guests stay for the evening automatically, and you can also invite a visitor by day or summon one directly in the club at night. Select a guest and fit the seal to the sketch so they take a free place at a statue.',
     )
   : L(
       'Видите знак в дальнем зеркале? Запомните его. Поворачивайте осколки по эскизу. Если одного недостаёт, сдвигайте соседний на пустое место. Обе двери открыты с восьми вечера до восьми утра. Обряд стоит $120. Удача принесёт ордену последователя, а вам оставит дело в клубном архиве.',

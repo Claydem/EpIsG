@@ -93,7 +93,7 @@ export function stepExperience(sim: Simulation, g: Guest, dt: number) {
   if (e.boredom > 70)
     g.happiness = Math.max(0, g.happiness - (e.boredom - 65) * 0.009 * dt);
   e.highBoredom = e.boredom > 85 ? e.highBoredom + dt : 0;
-  if (e.highBoredom > 15 && g.status !== 'leaving') {
+  if (e.highBoredom > 15 && g.status !== 'leaving' && !g.nightGuest) {
     e.departureReason = 'Нечем заняться';
     sim.leave(g);
   }

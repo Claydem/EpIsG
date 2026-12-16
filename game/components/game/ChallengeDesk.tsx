@@ -17,6 +17,7 @@ import {
   sourcePressure,
 } from '@/lib/game/investigations';
 import { PACTS, pactIssue, type PactKind } from '@/lib/game/deities';
+import { isParkDaytime } from '@/lib/game/daylight';
 import {
   reviewDemand,
   resortOffer,
@@ -35,12 +36,14 @@ export function ChallengeDesk({
   onClose,
   act,
   initialTab = 'daily',
+  onFastForward,
 }: {
   sim: Simulation;
   open: boolean;
   onClose: () => void;
   act: (fn: () => unknown) => void;
   initialTab?: string;
+  onFastForward?: () => void;
 }) {
   'use no memo';
   const [tab, setTab] = useState('daily'),
@@ -729,6 +732,14 @@ export function ChallengeDesk({
                 'Each petition needs an operating statue. Dreams, the ink abyss, discord and the witnessless storm are available from 20:00 to 08:00. Golden illusion and the depths’ shield also answer by day. Gods rest for several days after answering.',
               )}
             </p>
+            {isParkDaytime(s.tick) && onFastForward && (
+              <div className="night-program-note">
+                <strong>{L('Сейчас день · ночные просьбы с 20:00', 'Daytime · night petitions open at 20:00')}</strong>
+                <button className="secondary" onClick={onFastForward}>
+                  {L('Вернуться на остров · скорость ×4', 'Return to island · speed ×4')}
+                </button>
+              </div>
+            )}
             <label>
               {L('Расследование', 'Investigation')}{' '}
               <select

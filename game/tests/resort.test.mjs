@@ -54,3 +54,36 @@ test('the road-free tutorial opens the park and reaches its first two rewards',(
  const sim=new Simulation(createCampaignState());brief(sim);place(sim,'pier',...suggestedCell(sim,'pier'));assert.equal(sim.isOpen(),true);assert.equal(sim.claimMission(),true);brief(sim);
  place(sim,'cafe',...suggestedCell(sim,'cafe'));place(sim,'toilet',...suggestedCell(sim,'toilet'));assert.equal(sim.claimMission(),true);assert.equal(sim.state.buildings.some(b=>b.kind==='path'),false);
 });
+test('night practices auto-keep up to three guests at dusk and allow summoning a club guest on an empty island at night',()=>{
+ const sim=resort();place(sim,'entrance',...suggestedCell(sim,'entrance'));place(sim,'hall',...suggestedCell(sim,'hall'),'underground');place(sim,'statue',...suggestedCell(sim,'statue'),'underground');
+ ticks(sim,260);
+ assert.ok(sim.state.guests.filter(g=>g.status!=='leaving').length>=1);
+ // Without manual daytime reservation, dusk automatically keeps up to 3 guests for night practices.
+ night(sim);
+ const kept=sim.state.guests.filter(g=>g.nightGuest&&g.status!=='leaving');
+ assert.ok(kept.length>=1&&kept.length<=3,'expected auto-retained evening guests at 20:00');
+ assert.equal(sim.startMini('portal',kept[0].id),null);
+ sim.finishMini(true);
+
+ // Even if the island has zero guests at night (e.g. hall finished after 20:00), summonNightGuest brings an adult evening guest.
+ sim.state.guests=[];
+ const visitorsBefore=sim.state.totalVisitors;
+ assert.equal(sim.summonNightGuest(),true);
+ assert.equal(sim.state.totalVisitors,visitorsBefore);
+ const summoned=sim.state.guests.find(g=>g.nightGuest&&g.status!=='leaving');
+ assert.ok(summoned&&summoned.age>=18);
+ assert.equal(sim.startMini('mirror',summoned.id),null);
+ sim.finishMini(true);
+
+ // Summoning is rejected during evacuation and capped at 6 evening guests.
+ for(let i=0;i<5;i++)assert.equal(sim.summonNightGuest(),true);
+ assert.equal(typeof sim.summonNightGuest(),'string');
+ sim.state.challenge.evacuating=true;
+ assert.equal(typeof sim.summonNightGuest(),'string');
+});
+test('lesson 9 reopens a tutorial investigation if closed before trying a god petition',()=>{
+ const sim=resort();sim.state.mission=8;sim.state.tutorial={briefed:8,page:0};sim.state.challenge.campaign.phase='prologue';sim.state.challenge.campaign.pactTried=false;
+ sim.state.challenge.investigations=[];
+ sim.step();
+ assert.ok(sim.state.challenge.investigations.some(i=>i.stage==='research'||i.stage==='warning'));
+});

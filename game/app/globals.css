@@ -1937,53 +1937,48 @@ button svg {
 /* Contractor controls replace the generic task shortcut while work is active. */
 .task-panel:has(.district-progress) .mission-action{display:none}
 
-/* Specialized Districts & Building District Integration */
+/* Specialized Districts — strict architectural ledger styling */
 .building-district-strip {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
   width: 100%;
   margin: 8px 0 10px;
-  padding: 9px 11px;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--district-color, #e8b95a) 45%, transparent);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--district-color, #e8b95a) 16%, #13252d), #13252df0);
-  color: #f3ece0;
+  padding: 8px 10px;
+  border-radius: 5px;
+  border: 1px solid #4c6065;
+  background: #162a33;
+  color: #e9e4d9;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  transition: border-color 0.14s ease, background 0.14s ease;
 }
 .building-district-strip:hover {
-  transform: translateY(-1px);
-  border-color: var(--district-color, #e8b95a);
+  border-color: #c6b084;
+  background: #1d343e;
 }
 .building-district-strip:focus-visible {
-  outline: 2px solid var(--district-color, #e8b95a);
+  outline: 2px solid #c6b084;
   outline-offset: 2px;
-}
-.building-district-strip .district-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--district-color, #e8b95a);
-  box-shadow: 0 0 8px var(--district-color, #e8b95a);
-  flex-shrink: 0;
 }
 .building-district-strip > div {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+}
+.building-district-strip small {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #c6b084;
 }
 .building-district-strip strong {
   font-size: 12px;
-  font-weight: 700;
-  color: #f9f3e8;
-}
-.building-district-strip small {
-  font-size: 11px;
-  color: #c8d6d9;
+  font-weight: 600;
+  color: #f3ece0;
 }
 
 .shop-mode-toggle {
@@ -1994,10 +1989,10 @@ button svg {
   padding: 0 10px;
   margin-left: auto;
   margin-right: 8px;
-  border-radius: 6px;
-  border: 1px solid #d4b06a55;
-  background: #1b3440;
-  color: #f2dfb3;
+  border-radius: 4px;
+  border: 1px solid #4c6065;
+  background: #1a3039;
+  color: #dfd5be;
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
@@ -2005,29 +2000,21 @@ button svg {
   transition: background 0.14s ease, border-color 0.14s ease;
 }
 .shop-mode-toggle:hover {
-  background: #254656;
-  border-color: #e8b95a;
-}
-.district-tab-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  margin-right: 5px;
-  vertical-align: middle;
+  background: #223c47;
+  border-color: #c6b084;
 }
 .catalog-district-tag {
   position: absolute;
   left: 4px;
   top: 4px;
-  padding: 2px 6px;
-  border-radius: 999px;
+  padding: 1px 5px;
+  border-radius: 3px;
   font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  color: #f8f5ee;
-  background: color-mix(in srgb, var(--district-color, #e8b95a) 28%, #0e1d25e8);
-  border: 1px solid color-mix(in srgb, var(--district-color, #e8b95a) 68%, transparent);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #d8e2e4;
+  background: #102028e6;
+  border: 1px solid #4c6065;
   pointer-events: none;
   max-width: calc(100% - 28px);
   overflow: hidden;
@@ -2038,62 +2025,60 @@ button svg {
 .districts-panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 .districts-strip {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
 }
 .district-tab {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 7px;
-  border-radius: 10px;
-  border: 1px solid #ffffff1c;
-  background: #152731;
-  color: #e9e4d9;
+  padding: 9px 10px;
+  border-radius: 4px;
+  border: 1px solid #3c535b;
+  background: #14262f;
+  color: #e4dfd4;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  transition: border-color 0.14s ease, background 0.14s ease;
 }
 .district-tab:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--district-color) 65%, transparent);
+  border-color: #6b848b;
+  background: #1a303a;
 }
 .district-tab.active {
-  border-color: var(--district-color);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--district-color) 18%, #1a303c), #14252f);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--district-color) 40%, transparent);
+  border-color: #c6b084;
+  background: #1e353f;
+  box-shadow: inset 0 2px 0 #c6b084;
 }
 .district-tab.ready:not(.active) {
-  border-color: color-mix(in srgb, var(--district-color) 55%, #ffffff22);
+  border-color: #7d9684;
 }
-.district-tab-art {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  border-radius: 7px;
-  overflow: hidden;
-  background: #0e1a22;
+.district-tab-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #2b424b;
 }
-.district-tab-art svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.district-lv-badge {
-  position: absolute;
-  right: 5px;
-  bottom: 5px;
-  padding: 2px 6px;
-  border-radius: 999px;
-  font-size: 10px;
+.district-code {
+  font-family: ui-serif, Georgia, Cambria, serif;
+  font-size: 13px;
   font-weight: 700;
-  color: #fff;
-  background: #0b161dd9;
-  border: 1px solid color-mix(in srgb, var(--district-color) 70%, transparent);
+  letter-spacing: 0.06em;
+  color: #c6b084;
+}
+.district-lv-text {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: #b4c7cc;
+}
+.district-tab.active .district-lv-text {
+  color: #e8dec7;
 }
 .district-tab-meta {
   display: flex;
@@ -2101,21 +2086,15 @@ button svg {
   gap: 2px;
 }
 .district-tab-meta strong {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11.5px;
-  line-height: 1.2;
-  color: #f8f3e9;
-}
-.district-tab-meta strong svg {
-  color: var(--district-color);
-  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #f3ede0;
 }
 .district-tab-meta small {
-  font-size: 10px;
-  color: #b4c8cd;
-  line-height: 1.25;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: #9eb5bc;
 }
 
 .district-detail {
@@ -2123,22 +2102,21 @@ button svg {
   flex-direction: column;
   gap: 14px;
   padding: 14px;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--district-color) 42%, #ffffff18);
-  background: linear-gradient(155deg, color-mix(in srgb, var(--district-color) 11%, #142630), #101e26);
+  border-radius: 5px;
+  border: 1px solid #4c6065;
+  background: #13252d;
 }
 .district-hero {
   display: grid;
-  grid-template-columns: 204px minmax(0, 1fr);
+  grid-template-columns: 196px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
 .district-artwork {
-  position: relative;
-  border-radius: 10px;
+  border-radius: 4px;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--district-color) 55%, transparent);
-  box-shadow: 0 10px 24px #040c1266;
+  border: 1px solid #4c6065;
+  background: #0d1b22;
 }
 .district-artwork svg {
   width: 100%;
@@ -2146,107 +2124,91 @@ button svg {
   aspect-ratio: 1 / 1;
   display: block;
 }
-.district-focus-pill {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #fbf7ef;
-  background: #0b161de8;
-  border: 1px solid color-mix(in srgb, var(--district-color) 75%, transparent);
-}
 .district-overview {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
 }
 .district-title-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
 }
+.district-kicker {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #c6b084;
+}
 .district-title-row h3 {
   margin: 0;
-  font-size: 19px;
-  color: #fbf6eb;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #f5efe3;
 }
-.district-level-pill {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  color: #0e1920;
-  background: var(--district-color);
+.district-level-box {
+  padding: 4px 9px;
+  border-radius: 4px;
+  border: 1px solid #4c6065;
+  background: #1a3039;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #dfd5be;
+  white-space: nowrap;
 }
 .district-summary {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.48;
-  color: #dde8eb;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #cedbe0;
 }
-.district-occult-note {
-  margin: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  padding: 7px 10px;
-  border-radius: 8px;
-  background: #1b172c99;
-  border: 1px solid #b47bf038;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #dfd0f2;
-}
-.district-occult-note svg {
-  color: #c89cf5;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-.district-level-pips {
+.district-level-bar {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 5px;
+  gap: 4px;
 }
-.district-level-pips span {
-  height: 6px;
-  border-radius: 999px;
-  background: #ffffff1f;
+.district-level-bar span {
+  height: 4px;
+  border-radius: 1px;
+  background: #243b45;
 }
-.district-level-pips span.filled {
-  background: var(--district-color);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--district-color) 65%, transparent);
+.district-level-bar span.filled {
+  background: #c6b084;
 }
 .district-bonuses {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 7px;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 6px;
 }
 .district-bonuses > div {
   padding: 8px 10px;
-  border-radius: 8px;
-  background: #0d1a22b8;
-  border: 1px solid #ffffff14;
+  border-radius: 4px;
+  background: #172b34;
+  border: 1px solid #354c54;
 }
 .district-bonuses dt {
   font-size: 11px;
-  color: #b4c8cd;
+  color: #a6bcc3;
   margin-bottom: 3px;
 }
 .district-bonuses dd {
   margin: 0;
-  font-size: 14px;
-  color: #f9f3e7;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  color: #f3ede0;
 }
 .district-bonuses dd em {
   font-style: normal;
-  color: var(--district-color);
-  font-weight: 700;
+  color: #c6b084;
+  font-weight: 600;
 }
 .district-upgrade-bar {
   display: flex;
@@ -2257,37 +2219,35 @@ button svg {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 42px;
-  font-weight: 700;
+  min-height: 38px;
+  border-radius: 4px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .district-req-warn {
-  font-size: 12px;
-  color: #f1b58d;
+  font-size: 11.5px;
+  color: #d9a982;
 }
 .district-req-ok {
-  font-size: 12px;
-  color: #9ed9b6;
+  font-size: 11.5px;
+  color: #a6c4a4;
 }
 .district-maxed {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 9px 12px;
-  border-radius: 8px;
-  background: #1f3c33;
-  border: 1px solid #6fb59b66;
-  color: #d4f4e4;
-  font-size: 12.5px;
-  font-weight: 600;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: #19312d;
+  border: 1px solid #527366;
+  color: #cfe3d8;
+  font-size: 12px;
 }
 
 .district-buildings-section {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid #ffffff16;
+  padding-top: 12px;
+  border-top: 1px solid #2e454e;
 }
 .district-section-head {
   display: flex;
@@ -2298,17 +2258,18 @@ button svg {
 }
 .district-section-head h4 {
   margin: 0;
-  font-size: 14px;
-  color: #f8f2e7;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f0e9db;
 }
 .district-section-head small {
-  font-size: 11.5px;
-  color: #b5c9ce;
+  font-size: 11px;
+  color: #a6bcc3;
 }
 .district-owned-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
-  gap: 8px;
+  gap: 6px;
   max-height: 185px;
   overflow-y: auto;
   padding-right: 2px;
@@ -2318,13 +2279,13 @@ button svg {
   align-items: center;
   gap: 9px;
   padding: 7px 9px;
-  border-radius: 8px;
-  background: #0f1d26;
-  border: 1px solid #ffffff16;
+  border-radius: 4px;
+  background: #162932;
+  border: 1px solid #354c54;
 }
 .district-owned-thumb {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
 }
 .district-owned-thumb svg {
@@ -2339,77 +2300,72 @@ button svg {
   gap: 2px;
 }
 .district-owned-info strong {
-  font-size: 12.5px;
-  color: #f5efe3;
+  font-size: 12px;
+  font-weight: 600;
+  color: #f0e9db;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .district-owned-info small {
   font-size: 11px;
-  color: #b7cbd0;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  font-variant-numeric: tabular-nums;
 }
-.mini-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  flex-shrink: 0;
+.district-owned-info small.status-ok {
+  color: #a8c4a6;
 }
-.mini-dot.good { background: #6fd3a1; }
-.mini-dot.warn { background: #e8a75c; }
+.district-owned-info small.status-warn {
+  color: #d9a982;
+}
 .district-focus-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 9px;
-  font-size: 11.5px;
+  padding: 5px 9px;
+  border-radius: 4px;
+  font-size: 11px;
   white-space: nowrap;
 }
 .district-empty {
   margin: 0;
-  padding: 12px;
-  border-radius: 8px;
-  background: #0e1b2388;
-  font-size: 12.5px;
-  color: #bfd1d6;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: #162932;
+  border: 1px solid #2e454e;
+  font-size: 12px;
+  color: #b0c4ca;
 }
 .district-palette h5 {
   margin: 2px 0 7px;
-  font-size: 12px;
-  color: #c8d9dd;
+  font-size: 11.5px;
+  color: #b4c8ce;
   font-weight: 600;
 }
 .district-kind-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 6px;
 }
 .district-kind-chip {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 10px 6px 6px;
-  border-radius: 8px;
-  border: 1px solid #ffffff1c;
-  background: #172b36;
-  color: #f3ede0;
+  padding: 5px 9px 5px 6px;
+  border-radius: 4px;
+  border: 1px solid #3b525a;
+  background: #172b34;
+  color: #ede6d8;
   cursor: pointer;
   transition: border-color 0.14s ease, background 0.14s ease;
 }
 .district-kind-chip:hover {
-  border-color: var(--district-color);
-  background: #203947;
+  border-color: #c6b084;
+  background: #203742;
 }
 .district-kind-chip.built {
-  border-color: #6fb59b44;
-  background: #14272c;
+  border-color: #546e66;
+  background: #15272d;
 }
 .district-chip-art {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
 }
 .district-chip-art svg {
@@ -2423,23 +2379,27 @@ button svg {
 }
 .district-kind-chip strong {
   font-size: 11.5px;
+  font-weight: 600;
   line-height: 1.2;
 }
 .district-kind-chip small {
   font-size: 10.5px;
-  color: #b4c8ce;
+  font-variant-numeric: tabular-nums;
+  color: #a6bcc3;
 }
 .district-island-totals {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 16px;
-  padding-top: 9px;
-  border-top: 1px solid #ffffff14;
+  gap: 8px 16px;
+  padding-top: 10px;
+  border-top: 1px solid #2e454e;
   font-size: 11.5px;
-  color: #b4c7cc;
+  font-variant-numeric: tabular-nums;
+  color: #9eb5bc;
 }
 .district-island-totals b {
-  color: #f6efe0;
+  color: #e8dec7;
+  font-weight: 600;
 }
 
 @media (max-width: 760px) {

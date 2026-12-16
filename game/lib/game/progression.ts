@@ -2,6 +2,8 @@ import { CATALOG, type Building, type BuildingKind } from './content.ts';
 import { isCampaign, L, nextNightPractice } from './campaign.ts';
 import { isReclaimed, isTileWorld } from './world.ts';
 import { roomPortal } from './expansion.ts';
+import { DISTRICT_IDS, districtLevel } from './districts.ts';
+import { isParkDaytime } from './daylight.ts';
 import { t } from './i18n.ts';
 import type { Simulation } from './simulation.ts';
 
@@ -37,6 +39,7 @@ export type Feature =
   | 'park'
   | 'budget'
   | 'management'
+  | 'districts'
   | 'territory'
   | 'club'
   | 'underground'
@@ -48,6 +51,7 @@ export const FEATURE_STAGE: Record<Feature, number> = {
   park: 0,
   budget: 1,
   management: 1,
+  districts: 6,
   territory: 9,
   club: 4,
   underground: 5,
@@ -279,6 +283,18 @@ export function nextGuide(sim: Simulation, placementActive = false): GuideStep |
         'Open the café card and choose an adrenochrome upgrade.',
       ),
     };
+  if (
+    isCampaign(s) &&
+    s.mission === 6 &&
+    !DISTRICT_IDS.some((id) => districtLevel(s, id) >= 2)
+  )
+    return {
+      target: 'districts',
+      text: L(
+        'Откройте «Районы» и повысьте любой сектор до 2-го уровня.',
+        'Open Districts and raise any sector to level 2.',
+      ),
+    };
   if (isCampaign(s) && s.mission === 7) {
     const kind = (
       ['weatherStation', 'pump', 'seawall'] as BuildingKind[]
@@ -307,6 +323,29 @@ export function nextGuide(sim: Simulation, placementActive = false): GuideStep |
   if (isCampaign(s) && s.mission === 11) {
     for(const kind of ['pier','cafe'] as BuildingKind[]) if(!sim.operational(kind)) return {target:'build',kind,text:L('Начните с причала и кафе. Остальное — на доход от гостей.','Start with a pier and café. Fund the rest with visitor income.')};
     return {target:'speed',text:L('Дождитесь первых гостей. Катера приходят автоматически с 08:00 до 20:00; время можно ускорить.','Wait for your first guests. Launches arrive automatically from 08:00 to 20:00; you can speed up time.')};
+  }
+  if (isCampaign(s) && s.mission === 8 && !sim.missionDone()) {
+    const hasDayGod = s.buildings.some(
+      (b) =>
+        b.kind === 'statue' &&
+        (b.god === 'moloch' || b.god === 'dagon') &&
+        sim.status(b) === 'Работает',
+    );
+    if (isParkDaytime(s.tick) && !hasDayGod)
+      return {
+        target: 'speed',
+        text: L(
+          'Дождитесь 20:00 для ночной просьбы к богу — время можно ускорить.',
+          'Wait until 20:00 for a night petition to the god — you can speed up time.',
+        ),
+      };
+    return {
+      target: 'daily',
+      text: L(
+        'Откройте Island Daily → «Совет в глубине» и испытайте одну просьбу к богам.',
+        'Open Island Daily → Council in the depths and try one petition to the gods.',
+      ),
+    };
   }
   if (isCampaign(s) && s.mission >= 7)
     return {

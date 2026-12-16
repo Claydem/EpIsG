@@ -120,6 +120,7 @@ export function evacuate(sim: Simulation) {
   c.evacuating = true;
   for (const boat of sim.state.transport.boats) boat.cancelled = true;
   for (const g of sim.state.guests) {
+    g.nightGuest = false;
     if (g.experience) {
       g.experience.evacuated = true;
       g.experience.departureReason = 'Плановая эвакуация';

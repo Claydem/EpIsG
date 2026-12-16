@@ -1034,6 +1034,74 @@ export class Simulation {
     if(!g.nightGuest && s.guests.filter(g=>g.nightGuest).length>=6)return 'В вечерней программе уже шесть гостей';
     g.nightGuest=!g.nightGuest;return true;
   }
+  summonNightGuest() {
+    const s = this.state;
+    if (!featureUnlocked(s, 'underground'))
+      return 'Эта программа откроется в следующем объяснении покровителя';
+    if (!isRitualNight(s.tick))
+      return 'Вечерний вызов гостей доступен с 20:00 до 08:00';
+    if (s.challenge.evacuating)
+      return 'Во время эвакуации приём гостей приостановлен';
+    if (!this.operational('hall')) return 'Нужен действующий подземный зал';
+    if (!this.operational('pier')) return 'Нужен работающий причал';
+    const activeNight = s.guests.filter(
+      (g) => g.nightGuest && g.status !== 'leaving',
+    ).length;
+    if (activeNight >= 6) return 'В вечерней программе уже шесть гостей';
+    // First recall any adult guest who is still walking toward the pier.
+    const departing = s.guests.find(
+      (g) => g.status === 'leaving' && g.age >= 18 && !g.nightGuest,
+    );
+    if (departing) {
+      departing.nightGuest = true;
+      departing.status = 'idle';
+      departing.target = null;
+      departing.route = [];
+      departing.timer = 0;
+      this.choose(departing);
+      this.message(`${departing.name} остался на вечернюю программу в клубе.`, 'info');
+      return true;
+    }
+    if (s.guests.length >= 200) return 'На острове слишком много посетителей';
+    const pier = s.buildings.find(
+      (b) => b.kind === 'pier' && this.status(b) === 'Работает',
+    );
+    const port = pier && this.nearestPort(pier, [this.size / 2, 6]);
+    if (!pier || !port) return 'Нужен работающий причал';
+    const id = s.nextId++;
+    const names = id % 3 === 0 ? RICH_NAMES : VISITOR_NAMES;
+    const chapel = s.buildings.find((b) => b.kind === 'chapel');
+    const chapelPort = chapel && this.nearestPort(chapel, port);
+    const guest: Guest = {
+      id,
+      name: names[Math.floor(this.random() * names.length)],
+      age: 24 + Math.floor(this.random() * 43),
+      budget: 75 + Math.floor(this.random() * 70),
+      x: port[0],
+      z: port[1],
+      color: Math.floor(this.random() * (id % 3 === 0 ? 4 : 3)),
+      isDwarf: id % 3 === 0,
+      experience: freshExperience(
+        s.challenge.nextProfileId++,
+        180,
+        1,
+      ),
+      hunger: 75,
+      fun: 75,
+      comfort: 75,
+      happiness: 74,
+      ageSeconds: 0,
+      status: 'idle',
+      target: null,
+      route: chapelPort ? this.paths(port, chapelPort) : [],
+      nightGuest: true,
+      timer: 10,
+      visits: 0,
+    };
+    s.guests.push(guest);
+    this.message(`${guest.name} прибыл по закрытому приглашению клуба.`, 'info');
+    return true;
+  }
   leave(g: Guest) {
     delete g.arrivalY;
     delete g.queueJoined;delete g.queueSeconds;
@@ -1233,11 +1301,14 @@ export class Simulation {
   choose(g: Guest) {
     delete g.queueJoined;delete g.queueSeconds;
     const s = this.state;
-    if(g.nightGuest) {
+    const waitAtChapel = () => {
       const chapel=s.buildings.find(b=>b.kind==='chapel');
       const port=chapel&&this.nearestPort(chapel,[g.x,g.z]);
       g.target=null;g.status='idle';g.timer=10;
       if(port)g.route=this.paths([g.x,g.z],port);
+    };
+    if(g.nightGuest && isRitualNight(s.tick)) {
+      waitAtChapel();
       return;
     }
     if (
@@ -1245,6 +1316,10 @@ export class Simulation {
       !g.nightGuest && g.ageSeconds > (g.experience?.plannedStay ?? 180) ||
       g.budget < 3
     ) {
+      if (g.nightGuest && !s.challenge.evacuating) {
+        waitAtChapel();
+        return;
+      }
       if (g.experience && !g.experience.departureReason)
         g.experience.departureReason = !this.isOpen()
           ? 'Парк закрыт'
@@ -1267,6 +1342,10 @@ export class Simulation {
       g.timer = 4;
       g.happiness = clamp(g.happiness - 2);
       if (g.ageSeconds > 65) {
+        if (g.nightGuest && !s.challenge.evacuating) {
+          waitAtChapel();
+          return;
+        }
         if (g.experience)
           g.experience.departureReason = 'Нет доступных развлечений';
         this.leave(g);
@@ -1319,6 +1398,15 @@ export class Simulation {
       g.target=other.id;g.route=route;g.status='walking';g.queueSeconds=0;delete g.queueJoined;
       g.happiness=clamp(g.happiness-5);return;
     }
+    if (g.nightGuest && !this.state.challenge.evacuating) {
+      g.target = null;
+      g.status = 'idle';
+      g.timer = 1;
+      delete g.queueJoined;
+      delete g.queueSeconds;
+      g.happiness = clamp(g.happiness - 5);
+      return;
+    }
     if(g.experience)g.experience.departureReason='Слишком долго в очереди';
     g.happiness=Math.min(g.happiness,30);g.nightGuest=false;this.leave(g);
   }
@@ -1332,6 +1420,21 @@ export class Simulation {
     const nowDay=isParkDaytime(s.tick);
     if(wasDay && !nowDay) {
       for(const boat of s.transport.boats)boat.cancelled=true;
+      if (
+        featureUnlocked(s, 'underground') &&
+        this.operational('hall') &&
+        !s.challenge.evacuating &&
+        !s.guests.some((g) => g.nightGuest)
+      ) {
+        let kept = 0;
+        for (const g of s.guests) {
+          if (kept >= 3) break;
+          if (g.age >= 18 && g.status !== 'leaving') {
+            g.nightGuest = true;
+            kept++;
+          }
+        }
+      }
       for(const g of s.guests) {
         if(g.nightGuest){g.status='idle';g.target=null;g.route=[];g.timer=0;}
         else {if(g.experience)g.experience.departureReason='Парк закрылся на ночь';this.leave(g);}
@@ -1358,13 +1461,16 @@ export class Simulation {
     // Departures replace s.guests; the iterator keeps the original array for this tick.
     for (const g of s.guests) {
       g.ageSeconds += dt;
+      const waitingEvening = !!(g.nightGuest && isRitualNight(s.tick));
       if(!(g.nightGuest&&g.target===null))stepExperience(this, g, dt);
-      g.hunger = clamp(g.hunger - 0.24 * dt * this.settings.needs);
-      g.fun = clamp(g.fun - 0.35 * dt * this.settings.needs);
-      g.comfort = clamp(
-        g.comfort -
-          0.26 * dt * this.settings.needs * (hot && !cooling ? 1.8 : 1),
-      );
+      if (!waitingEvening) {
+        g.hunger = clamp(g.hunger - 0.24 * dt * this.settings.needs);
+        g.fun = clamp(g.fun - 0.35 * dt * this.settings.needs);
+        g.comfort = clamp(
+          g.comfort -
+            0.26 * dt * this.settings.needs * (hot && !cooling ? 1.8 : 1),
+        );
+      }
       g.timer = Math.max(0, g.timer - dt);
       if(g.route.length && g.status!=='arriving' && !this.network('surface').has(key(...g.route[0]))) {
         const destination=g.route[g.route.length-1];g.route=this.paths([g.x,g.z],destination);

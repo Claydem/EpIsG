@@ -24,7 +24,7 @@ const {
   districtLevel,
 } = await import('../lib/game/districts.ts');
 const { visitReviewScore } = await import('../lib/game/guest-experience.ts');
-const { suggestedCell } = await import('../lib/game/progression.ts');
+const { suggestedCell, featureUnlocked, lockedReason, FEATURE_STAGE } = await import('../lib/game/progression.ts');
 const { createBuildingModel } = await import('../lib/game/building-models.ts');
 const { buildSurfaceTextureSet } = await import('../lib/game/procedural-textures.ts');
 
@@ -94,13 +94,24 @@ test('district bonuses are strictly neutral at default level 1 and scale cleanly
   assert.equal(b0.sanctumFatigueMult, 1);
   assert.equal(b0.sanctumHeatMult, 1);
 
-  // Unlock all features and grant resources to test upgrades & gating
+  // Districts must stay locked during early tutorial lessons (briefed < 6)
   sim.state.started = true;
-  sim.state.mission = 9;
-  sim.state.tutorial.briefed = 9;
+  sim.state.mission = 2;
+  sim.state.tutorial.briefed = 2;
   sim.state.cash = 50000;
   sim.state.essence = 500;
   sim.state.staff = 10;
+  assert.equal(featureUnlocked(sim.state, 'districts'), false);
+  assert.equal(sim.districtUpgradeIssue('commerce'), lockedReason(FEATURE_STAGE.districts));
+  const cashBeforeLocked = sim.state.cash;
+  assert.equal(sim.upgradeDistrict('commerce'), lockedReason(FEATURE_STAGE.districts));
+  assert.equal(sim.state.cash, cashBeforeLocked);
+  assert.equal(districtLevel(sim.state, 'commerce'), 1);
+
+  // Unlock all features once Lesson 7 (stage 6) is briefed
+  sim.state.mission = 9;
+  sim.state.tutorial.briefed = 9;
+  assert.equal(featureUnlocked(sim.state, 'districts'), true);
 
   // Commerce needs at least 1 operating building in commerce to reach Lv 2
   assert.ok(sim.districtUpgradeIssue('commerce'));

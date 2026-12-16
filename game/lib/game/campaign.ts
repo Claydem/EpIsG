@@ -17,6 +17,7 @@ import { forecastWeather } from './disasters.ts';
 import { openInvestigation } from './investigations.ts';
 import { TERRITORIES, START_PARCEL, isReclaimed, isTileWorld, freshWorld, expansionUnits, baseWorld, originalWorld } from './world.ts';
 import { reclaimDistrict } from './expansion.ts';
+import { DISTRICT_IDS, districtLevel } from './districts.ts';
 
 export const L = (ru: string, en: string) =>
   getLanguage() === 'en' ? en : ru;
@@ -133,8 +134,8 @@ export function campaignMissions() {
     chapter(
       'Инвестиции и союзники',
       'Investment and allies',
-      'Улучшите здание за адренохром и примите одного VIP в орден.',
-      'Upgrade a building with adrenochrome and welcome one VIP into the Order.',
+      'Улучшите здание за адренохром, повысьте один район до 2-го уровня и примите одного VIP в орден.',
+      'Upgrade a building with adrenochrome, raise one district to level 2 and welcome one VIP into the Order.',
       12000,
       'airport',
     ),
@@ -234,7 +235,11 @@ export function campaignObjectives(sim: Simulation) {
       row('portal','Осмотреть теневой портал','Inspect the shadow portal',(c.nightPracticePages ?? 0) >= 1),
       row('mirror','Осмотреть зеркальный лабиринт','Inspect the mirror maze',c.nightPracticePages === 2),
     ];
-    case 6: return [row('upgrade','Здание улучшено','Building upgraded',c.upgradeDone),row('vip','Первый VIP вступил в орден','First VIP joined the Order',vip>=1)];
+    case 6: return [
+      row('upgrade','Здание улучшено','Building upgraded',c.upgradeDone),
+      row('district','Район повышен до ур. 2','District raised to level 2',DISTRICT_IDS.some(id=>districtLevel(s,id)>=2)),
+      row('vip','Первый VIP вступил в орден','First VIP joined the Order',vip>=1),
+    ];
     case 7: return [facility('weatherStation','Метеостанция работает','Weather station operating'),facility('seawall','Дамба построена','Seawall built'),facility('pump','Насос работает','Pump operating'),row('storm','Шторм позади','Storm weathered',c.stormHandled)];
     case 8: return [row('pact','Одна просьба к богам исполнена','One petition fulfilled',c.pactTried)];
     case 9: return [
@@ -267,6 +272,7 @@ export function claimCampaign(sim: Simulation) {
   if (m.reward) sim.pay(m.reward, 'Награда за задание', 'story');
   s.mission++;
   s.tutorial.page = 0;
+  if (s.mission === 5) s.lastOperationDay = 0;
   if (s.mission === 6) essenceChange(sim, 90, 'Ресурс фонда на улучшение');
   if (s.mission === 8) {
     essenceChange(sim, 100, 'Ресурс фонда на просьбу');

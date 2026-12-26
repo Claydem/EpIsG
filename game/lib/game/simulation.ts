@@ -4,7 +4,14 @@ import {makeRitualPuzzle,puzzleMove,puzzleSolved,validPuzzle,type RitualPuzzle} 
 import { stepDistrict } from './district-projects.ts';
 import { relocateBuilding, relocationIssue } from './relocation.ts';
 import { initializeCommunity, validateCommunity, stepCommunity, closeCommunityDay, setFollowerRole, setOrderRest, setOrderStudy, renameFollower, devotionFactor, statueMultipliers, communityRooms, refreshCommunityActivities } from './community.ts';
-import type { OrderRole, OrderStudy } from './order.ts';
+import {
+  VIP_PROFILES,
+  isVIPId,
+  vipBonuses,
+  type OrderRole,
+  type OrderStudy,
+  type VIPId,
+} from './order.ts';
 import {
   CATALOG,
   elevation,
@@ -186,7 +193,7 @@ export interface MiniGame {
 }
 export interface VIP {
   orderName?: string;
-  id: 'singer' | 'chef';
+  id: VIPId;
   status: 'flying' | 'invited' | 'member' | 'failed';
   remaining: number;
 }
@@ -841,7 +848,8 @@ export class Simulation {
               20 *
                 (1 + upgradeValue(b, 'capacity')) *
                 buildingEfficiency(b) *
-                districtBonuses(s).bastionPowerMult,
+                districtBonuses(s).bastionPowerMult *
+                vipBonuses(s.vip).powerMult,
             0,
           ),
       used: s.buildings
@@ -1138,6 +1146,7 @@ export class Simulation {
         admissionValue(this) *
         publicationDemand(this) *
         districtBonuses(s).prestigeDemandMult *
+        vipBonuses(s.vip).demandMult *
         (s.challenge.pacts.some(
           (p) => p.kind === 'gold' && p.until > s.tick,
         )
@@ -1182,7 +1191,9 @@ export class Simulation {
       return;
     const port = this.nearestPort(pier, [this.size / 2, 6]);
     if (!port) return;
-    const budget = 75 + Math.floor(this.random() * 70);
+    const budget = Math.round(
+      (75 + Math.floor(this.random() * 70)) * vipBonuses(s.vip).guestBudgetMult,
+    );
     if (s.ticket > budget * 0.35) return;
     const id = s.nextId++;
     const names = id % 3 === 0 ? RICH_NAMES : VISITOR_NAMES;
@@ -1288,7 +1299,7 @@ export class Simulation {
           vip.status = 'invited';
           vip.remaining = 45;
           this.message(
-            `${vip.id === 'singer' ? 'Лана Вейл' : 'Марк Соль'} прибыл самолётом. Начался визит на 45 секунд.`,
+            `${VIP_PROFILES[vip.id].name} прибыл самолётом. Начался визит на 45 секунд.`,
             'good',
           );
         }
@@ -1525,7 +1536,10 @@ export class Simulation {
             g.target = null;
             continue;
           }
-          const revenue = Math.round(b.price * buildingDistrictRevenueMult(s, b.kind));
+          const vb = vipBonuses(s.vip);
+          const revenue = Math.round(
+            b.price * buildingDistrictRevenueMult(s, b.kind) * vb.revenueMult,
+          );
           g.budget -= b.price;
           this.pay(revenue, d.name, 'income', b.id);
           sourceGuestSpend(this, g, b.price);
@@ -1534,7 +1548,8 @@ export class Simulation {
               ? Math.ceil(
                   b.price *
                     (this.operational('warehouse') ? 0.2 : 0.3) *
-                    districtBonuses(s).commerceSupplyMult,
+                    districtBonuses(s).commerceSupplyMult *
+                    vb.supplyMult,
                 )
               : 0;
           if (stock)
@@ -1562,9 +1577,7 @@ export class Simulation {
             g.happiness +
               7 * satisfaction * districtBonuses(s).wonderHappinessMult +
               upgradeValue(b, 'quality') * 15 * Math.max(0.25, satisfaction) +
-              (s.vip.some((v) => v.id === 'chef' && v.status === 'member')
-                ? 2
-                : 0),
+              vipBonuses(s.vip).happinessFlat,
           );
         }
         g.status = 'idle';
@@ -1577,20 +1590,14 @@ export class Simulation {
       if (v.status === 'invited') {
         v.remaining -= dt;
         if (v.remaining <= 0) {
+          const profile = VIP_PROFILES[v.id];
           const okay =
             this.operational('bungalow') &&
-            (v.id === 'singer'
-              ? this.operational('carousel')
-              : this.operational('cafe') && this.operational('water'));
-          if (okay && s.trust >= 50) {
+            profile.requires.every((k) => this.operational(k));
+          if (okay && s.trust >= profile.minTrust) {
             v.status = 'member';
             s.influence = clamp(s.influence + 15);
-            this.message(
-              v.id === 'singer'
-                ? 'Лана Вейл вступила в совет. Спрос на остров вырос.'
-                : 'Марк Соль вступил в совет. Гости выше оценивают сервис.',
-              'good',
-            );
+            this.message(profile.joinedNotice, 'good');
           } else {
             v.status = 'failed';
             this.message(
@@ -1601,6 +1608,7 @@ export class Simulation {
         }
       }
     if (wasDay && !nowDay) {
+      const vb = vipBonuses(s.vip);
       const cost =
         s.buildings.reduce(
           (n, b) =>
@@ -1608,13 +1616,20 @@ export class Simulation {
             CATALOG[b.kind].upkeep / (1 + upgradeValue(b, 'resilience')),
           0,
         ) *
-          districtBonuses(s).bastionUpkeepMult +
+          districtBonuses(s).bastionUpkeepMult *
+          vb.upkeepMult +
         s.staff * (this.operational('staff') ? 30 : 40);
       this.pay(
         -Math.round(cost * this.settings.upkeep),
         'Эксплуатация и зарплаты',
         'operations',
       );
+      if (vb.dailyDividend > 0) {
+        this.pay(vb.dailyDividend, 'Дивиденды совета VIP', 'income');
+      }
+      if (vb.dailyTrustFlat > 0) {
+        s.trust = clamp(s.trust + vb.dailyTrustFlat);
+      }
       closeDaily(this);
       s.history.push({day:this.day,income:s.dayIncome,cost:s.dayCosts});
       s.history=s.history.slice(-14);s.dayIncome=0;s.dayCosts=0;
@@ -1646,7 +1661,7 @@ export class Simulation {
             .length,
         ) *
           2 +
-        s.vip.filter((v) => v.status === 'member').length * 12 +
+        vipBonuses(s.vip).prestigeFlat +
         megaprojectPrestige(this) +
         districtBonuses(s).prestigeFlat -
         s.challenge.recovery.stigma,
@@ -1807,7 +1822,14 @@ export class Simulation {
         initializeCommunity(s);
         refreshCommunityActivities(this);
         s.guests = s.guests.filter((g) => g.id !== m.targetId);
-        s.heat = clamp(s.heat + Math.round(14 * districtBonuses(s).sanctumHeatMult));
+        s.heat = clamp(
+          s.heat +
+            Math.round(
+              14 *
+                districtBonuses(s).sanctumHeatMult *
+                vipBonuses(s.vip).heatGainMult,
+            ),
+        );
         s.incidents.push({
           id: s.nextId++,
           title: 'Аномальное исчезновение',
@@ -1897,6 +1919,7 @@ export class Simulation {
   }
   vipIssue(id: VIP['id']): string | null {
     const s = this.state;
+    const profile = VIP_PROFILES[id];
     if (!featureUnlocked(s, 'vip')) return lockedReason(6);
     if (s.vip.some((v) => v.id === id && v.status !== 'failed'))
       return 'Этот VIP уже приглашён';
@@ -1904,28 +1927,30 @@ export class Simulation {
       return 'Нужен работающий аэропорт: постройте его, оставьте проход и подведите электричество';
     if (s.transport.flights.length)
       return 'Полоса занята. Дождитесь завершения текущего рейса';
-    if (s.trust < 50) return 'Для визита нужно доверие не ниже 50';
-    if (s.cash < 900 || s.influence < 5) return 'Нужно $900 и 5 влияния';
+    if (s.trust < profile.minTrust)
+      return `Для визита нужно доверие не ниже ${profile.minTrust}`;
+    if (s.cash < profile.cost || s.influence < profile.influenceCost)
+      return `Нужно $${profile.cost} и ${profile.influenceCost} влияния`;
     if (!this.operational('bungalow'))
       return 'Подготовьте действующее бунгало';
-    if (id === 'singer' && !this.operational('carousel'))
-      return 'Для Ланы нужна карусель';
-    if (
-      id === 'chef' &&
-      (!this.operational('cafe') || !this.operational('water'))
-    )
-      return 'Для Марка нужны кафе и водоснабжение';
+    const missing = profile.requires.filter((k) => !this.operational(k));
+    if (missing.length) {
+      if (id === 'singer') return 'Для Ланы нужна карусель';
+      if (id === 'chef') return 'Для Марка нужны кафе и водоснабжение';
+      return `Нужны работающие объекты: ${missing.map((k) => CATALOG[k].name).join(', ')}`;
+    }
     return null;
   }
   invite(id: VIP['id']) {
     const issue = this.vipIssue(id);
     if (issue) return issue;
     const s = this.state;
+    const profile = VIP_PROFILES[id];
     const airport = s.buildings.find(
       (b) => b.kind === 'airport' && this.status(b) === 'Работает',
     )!;
-    this.pay(-900, 'Контракт VIP', 'operations');
-    s.influence -= 5;
+    this.pay(-profile.cost, 'Контракт VIP', 'operations');
+    s.influence -= profile.influenceCost;
     s.vip = s.vip.filter((v) => v.id !== id);
     s.vip.push({
       id,
@@ -2148,7 +2173,7 @@ export function parseSave(raw: string): GameState {
   for (const v of s.vip)
     if (
       !v ||
-      !['singer', 'chef'].includes(v.id) ||
+      !isVIPId(v.id) ||
       !['flying', 'invited', 'member', 'failed'].includes(v.status) ||
       !Number.isFinite(v.remaining)
     )

@@ -30,9 +30,10 @@ export function BuildingDirectory({sim,onSelect}:{sim:Simulation;onSelect:(id:nu
     </div>
     <p className="fine-print">{L('Сводка на','Report at')} {snapshot.clock} · {L('Найдено','Found')}: {rows.length}. {L('Выберите объект, чтобы показать его на карте и открыть карточку.','Select a building to show it on the map and open its card.')}</p>
     <div className="directory-list">
-      {rows.slice(current*25,current*25+25).map(b=><button key={b.id} onClick={()=>onSelect(b.id)}>
+      {rows.slice(current*25,current*25+25).map(b=><button key={b.id} className={b.problem?'dir-row-problem':''} onClick={()=>onSelect(b.id)}>
         <strong>{t(CATALOG[b.kind].name)} · №{b.id}</strong>
-        <span>{t(b.status)}{b.damage>0&&` · ${L('Повреждения','Damage')}: ${b.damage}%`}</span>
+        <span className="dir-loc-badge">{L('На карту','Locate')}</span>
+        <span className={b.problem?'dir-status-warn':'dir-status-ok'}>{t(b.status)}{b.damage>0&&` · ${L('Повреждения','Damage')}: ${b.damage}%`}</span>
         {b.service&&<span>{L('Внутри','Inside')}: {b.inside}/{b.capacity} · {L('Очередь','Queue')}: {b.queue}{b.queue>0&&` · ${L('Ожидание до','Waiting up to')}: ${Math.ceil(b.longestWait)} ${L('сек.','sec.')}`}</span>}
         <small>{b.layer==='surface'?L('Поверхность','Surface'):L('Подземелье','Underground')} · {b.x}, {b.z}</small>
       </button>)}

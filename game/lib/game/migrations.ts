@@ -7,6 +7,7 @@ import { newChallenge, DAY_TICKS } from './challenge-types.ts';
 import { ACTIVITY_TAGS, freshExperience } from './guest-experience.ts';
 import { PACTS } from './deities.ts';
 import { DISTRICT_IDS, MAX_DISTRICT_LEVEL, defaultDistrictLevels } from './districts.ts';
+import { VIP_IDS, isVIPId } from './order.ts';
 const finite = (n: unknown, min = -1e12, max = 1e12): n is number =>
   typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max;
 const integer = (n: unknown, min = 0, max = 1e12): n is number =>
@@ -123,7 +124,7 @@ export function migrateChallenge(s: GameState, legacy: boolean) {
   check(
     c.campaign.formerVIPNames &&
       Object.entries(c.campaign.formerVIPNames).every(
-        ([k, v]) => ['chef', 'singer'].includes(k) && text(v, 40),
+        ([k, v]) => isVIPId(k) && text(v, 40),
       ),
   );
   for (const k of [
@@ -437,7 +438,7 @@ export function migrateChallenge(s: GameState, legacy: boolean) {
       check(finite(r.secret[k], 0));
     check(
       Array.isArray(r.secret.vipNames) &&
-        r.secret.vipNames.length <= 2 &&
+        r.secret.vipNames.length <= VIP_IDS.length &&
         r.secret.vipNames.every((n) => text(n, 40)),
     );
   }

@@ -8,32 +8,21 @@ import { RitualPuzzle } from './RitualPuzzle';
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
-  ArrowDown,
   ArrowRight,
   Briefcase,
   Check,
   ChevronRight,
-  Compass,
   Download,
   Eye,
   Hand,
-  Landmark,
-  Layers,
-  Leaf,
-  Map,
   Megaphone,
   Minus,
-  Pause,
-  Play,
   Plus,
   RotateCcw,
   Save,
   ShieldCheck,
   Sparkles,
   Star,
-  Sun,
-  Moon,
-  Settings,
   Trash2,
   Trees,
   Upload,
@@ -41,8 +30,6 @@ import {
   Wallet,
   X,
   Zap,
-  CircleHelp,
-  LockKeyhole,
 } from '@/lib/icons';
 import {
   Dialog,
@@ -51,11 +38,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import {
   CATALOG,
-  CATEGORY_NAMES,
   type BuildingKind,
   type Category,
   type Layer,
@@ -63,7 +48,6 @@ import {
 import {
   Simulation,
   MISSIONS,
-  DAY_SECONDS,
   parseSave,
   type GameState,
   type MiniGame,
@@ -95,9 +79,13 @@ import {
   LAST_MISSION,
 } from '@/lib/game/campaign';
 import { archivePeak } from '@/lib/game/storage';
-import { DistrictProjects } from './DistrictProjects';
 import { DistrictsPanel } from './DistrictsPanel';
 import { ChallengeDesk } from './ChallengeDesk';
+import { HudTopBar } from './HudTopBar';
+import { HudLeftRail } from './HudLeftRail';
+import { TacticalMinimap } from './TacticalMinimap';
+import { HudBottomDock } from './HudBottomDock';
+import { OperationalBriefing } from './OperationalBriefing';
 import { BuildingChallenge } from './BuildingChallenge';
 import { BuildingDirectory } from './BuildingDirectory';
 import { OrderCommunity } from './OrderCommunity';
@@ -117,9 +105,13 @@ import {
   type Language,
 } from '@/lib/game/i18n';
 import { DIFFICULTIES, type Difficulty } from '@/lib/game/difficulty';
-import { STATUE_CAPACITY, VIP_PROFILES } from '@/lib/game/order';
-import { buildingLimit } from '@/lib/game/limits';
-import { MENTOR_NAME } from '@/lib/game/mentor';
+import {
+  STATUE_CAPACITY,
+  VIP_IDS,
+  VIP_PROFILES,
+  vipBonuses,
+  type VIPId,
+} from '@/lib/game/order';
 import {
   BUILDING_STAGE,
   FEATURE_STAGE,
@@ -138,11 +130,10 @@ import type { WorldProfile } from '@/lib/game/world';
 import { nextPaint } from '@/lib/game/loading';
 import { BuildingArt } from './BuildingArt';
 import { RitualSeal } from './RitualSeal';
-import { daylightAt, isParkDaytime, isRitualNight } from '@/lib/game/daylight';
+import { isParkDaytime, isRitualNight } from '@/lib/game/daylight';
 import { reclamationPrice, reclamationPlan, RECLAMATION_SIZES, roomContains } from '@/lib/game/expansion';
-import { FLIGHT_LANDING, BOAT_LANDING } from '@/lib/game/transport';
+import { FLIGHT_LANDING } from '@/lib/game/transport';
 import {
-  DISTRICT_IDS,
   DISTRICTS,
   MAX_DISTRICT_LEVEL,
   buildingDistrict,
@@ -200,14 +191,15 @@ export default function IslandGame() {
   const pendingSave = useRef<Promise<void> | null>(null);
   const [currentSave, setCurrentSave] = useState<GameState | null>(null);
   const statueGod=useRef<'cthulhu'|'moloch'|'dagon'>('cthulhu');
-  const [selectedVIP, setSelectedVIP] = useState<'singer' | 'chef' | null>(
-    null,
-  );
+  const [selectedVIP, setSelectedVIP] = useState<VIPId | null>(null);
+  const [vipFilter, setVipFilter] = useState<'all' | 'ready' | 'member'>('all');
   const [orderName, setOrderName] = useState('');
   const [focusedFollower,setFocusedFollower] = useState<number|null>(null);
   const [focusedDistrict, setFocusedDistrict] = useState<DistrictId>('commerce');
+  const [sectorDrawer, setSectorDrawer] = useState(false);
   const [shopMode, setShopMode] = useState<'category' | 'district'>('category');
   const [shopDistrict, setShopDistrict] = useState<DistrictId>('commerce');
+  const hotkeys = useRef<((e: KeyboardEvent) => void) | null>(null);
   const speed = useRef(0),
     reviewing = useRef(false),
     previousSpeed = useRef(1),
@@ -376,20 +368,23 @@ export default function IslandGame() {
         renderer.current?.setTool(null);
         setTool(null);
         setShop(false);
+        setSectorDrawer(false);
         setSelected(null);
         setSelectedVIP(null);
+        return;
       }
-      if (e.key.toLowerCase() === 'r') {
-        if (renderer.current?.tool) {
-          rotation.current = (rotation.current + 1) % 4;
-          renderer.current.setPlacementRotation(rotation.current);
-          refresh();
-        }
+      if (e.key.toLowerCase() === 'r' && renderer.current?.tool) {
+        rotation.current = (rotation.current + 1) % 4;
+        renderer.current.setPlacementRotation(rotation.current);
+        refresh();
+        return;
       }
       if (['1', '2', '4'].includes(e.key)) {
         speed.current = Number(e.key);
         refresh();
+        return;
       }
+      hotkeys.current?.(e);
     };
     // The menu needs save metadata, not a WebGL scene. The world is created on play.
     void loadGame().then(savedState => {
@@ -613,7 +608,6 @@ export default function IslandGame() {
   const latest = s.messages[0];
   const unlocked = (feature: Feature) => featureUnlocked(s, feature);
   const expansionFeature: Feature = layer === 'underground' ? 'underground' : 'territory';
-  const canExpand = unlocked(expansionFeature);
   const guide = nextGuide(sim.current, !!tool);
   const objectives = isCampaign(s) ? campaignObjectives(sim.current) : [];
   const nightLesson = windowName === 'club' ? nextNightPractice(sim.current) : null;
@@ -646,9 +640,6 @@ export default function IslandGame() {
     });
     return () => cancelAnimationFrame(frame);
   }, [ready, menuOpen, deskOpen, s, s.mission, missionComplete]);
-  const incomingBoat = s.transport.boats.find(
-    (boat) => !boat.cancelled && boat.elapsed < BOAT_LANDING,
-  );
   const airport = s.buildings.find(
     (building) => building.kind === 'airport',
   );
@@ -942,6 +933,163 @@ export default function IslandGame() {
     changeLayer('surface');setWindow(null);setSelected(null);setTool(null);setReclaimSize(size);setReclaimHover(null);setReclaiming(true);renderer.current?.setReclamation(true,size);
   };
   const reclaimQuote=reclaiming&&reclaimHover?reclamationPlan(sim.current,...reclaimHover,reclaimSize):null;
+  const toggleShopDock = () => {
+    setShop((was) => {
+      const next = !was;
+      setSelected(null);
+      setTool(null);
+      renderer.current?.setTool(null);
+      if (next && guide?.kind) setCategory(CATALOG[guide.kind].category);
+      return next;
+    });
+  };
+  const openCategoryHotkey = (cat: Category) => {
+    setShopMode('category');
+    setCategory(cat);
+    setShop(true);
+    setSelected(null);
+    setTool(null);
+    renderer.current?.setTool(null);
+  };
+  hotkeys.current = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (e.key === 'F1') { e.preventDefault(); changeLayer('surface'); return; }
+    if (e.key === 'F2') { e.preventDefault(); changeLayer('underground'); return; }
+    if (k === 'b') { toggleShopDock(); return; }
+    if (k === 'd' && unlocked('districts')) { setSectorDrawer((v) => !v); return; }
+    if (k === 'o' && unlocked('club')) { openWindow('club'); return; }
+    if (k === 'c' && unlocked('underground')) { setFocusedFollower(null); openWindow('community'); return; }
+    if (k === 'v' && unlocked('vip')) { openWindow('vip'); return; }
+    if (k === 's' && s.started) { openWindow('buildings'); return; }
+    if (k === 'f' && unlocked('budget')) { openWindow('budget'); return; }
+    if (k === 'm' && unlocked(expansionFeature)) { openWindow('territory'); return; }
+    if (k === 'q') { openCategoryHotkey('paths'); return; }
+    if (k === 'w') { openCategoryHotkey('services'); return; }
+    if (k === 'e') { openCategoryHotkey('leisure'); return; }
+    if (k === 'r') { openCategoryHotkey('nature'); return; }
+    if (k === 't') { openCategoryHotkey('cult'); return; }
+    if (k === 'y') { openCategoryHotkey('megaprojects'); return; }
+  };
+  const handleClaimMission = async () => {
+    if (changingIsland.current) return;
+    if (!isCampaign(s) && s.mission === 7) {
+      openWindow('news');
+      return;
+    }
+    if (isCampaign(s) && s.mission === 10) {
+      changingIsland.current = true;
+      setStorageBusy(true);
+      speed.current = 0;
+      try {
+        await pendingSave.current;
+        const id = await archivePeak(structuredClone(s));
+        cinematic.current = id;
+        speed.current = 0;
+        setShop(false);
+        setSectorDrawer(false);
+        setDeskOpen(false);
+        setWindow(null);
+        setSelected(null);
+        setSelectedVIP(null);
+        setTool(null);
+        renderer.current?.startCollapse(s.buildings);
+        setCollapseArchive(id);
+      } catch {
+        cinematic.current = null;
+        setCollapseArchive(null);
+        renderer.current?.finishCollapse();
+        notify(
+          L(
+            'Архив не записан. Переход отменён; ваш остров сохранён в текущем состоянии. Освободите место или экспортируйте игру.',
+            'Archive write failed. Transition cancelled; your island remains intact. Free storage or export your game.',
+          ),
+          true,
+        );
+      } finally {
+        changingIsland.current = false;
+        setStorageBusy(false);
+      }
+      return;
+    }
+    act(() => sim.current.claimMission());
+    notify(
+      s.mission >= (isCampaign(s) ? LAST_MISSION : 9)
+        ? 'Кампания завершена. Остров открыт для свободного развития.'
+        : 'Задание выполнено. Открылось следующее поручение.',
+    );
+  };
+  const handleMissionAction = () => {
+    if (isCampaign(s) && guide?.kind) {
+      chooseTool(guide.kind);
+      return;
+    }
+    if (guide?.target === 'night-practices') { openWindow('club'); return; }
+    if (guide?.target === 'districts') { openWindow('districts'); return; }
+    if (guide?.target === 'hire') { openWindow('budget'); return; }
+    if (guide?.target === 'vip') { openWindow('vip'); return; }
+    if (guide?.target === 'speed') {
+      speed.current = speed.current ? 4 : 1;
+      refresh();
+      return;
+    }
+    if (guide?.target === 'upgrade') {
+      const target = s.buildings.find((item) => item.kind === 'cafe');
+      if (target) {
+        if (layer !== 'surface') changeLayer('surface');
+        setSelected(target.id);
+        renderer.current?.select(target);
+        renderer.current?.focus(target.x, target.z);
+      }
+      return;
+    }
+    if (
+      s.mission === 5 &&
+      s.buildings.some((v) => ['entrance', 'sealedEntrance'].includes(v.kind))
+    ) {
+      changeLayer('underground');
+      setCategory('cult');
+      setShop(true);
+      notify(
+        L('Выберите свободное место для зала под землёй.', 'Choose an open site for the underground hall.'),
+      );
+    } else if (s.mission === 6 && guide?.kind) chooseTool(guide.kind);
+    else if (s.mission === 6 && s.buildings.some((v) => v.kind === 'bungalow')) openWindow('vip');
+    else if (isCampaign(s) && [3, 7, 8, 9, 12, 13, 14].includes(s.mission)) {
+      setDeskSection(s.mission === 7 ? 'weather' : s.mission === 8 ? 'press' : 'daily');
+      setDeskOpen(true);
+    } else if (mission.tool) chooseTool(mission.tool);
+    else if (s.mission === 4 || s.mission === 8) openWindow('club');
+    else if (s.mission === 6) openWindow('vip');
+    else openWindow('budget');
+  };
+  const briefingActionLabel =
+    guide?.target === 'night-practices'
+      ? L('Осмотреть ночные практики', 'Inspect the night practices')
+      : guide?.target === 'districts'
+        ? L('Открыть районы', 'Open districts')
+        : guide?.target === 'speed'
+          ? speed.current
+            ? L('Ускорить время · 4×', 'Speed up · 4×')
+            : L('Продолжить время', 'Resume time')
+          : guide?.target === 'hire'
+            ? L('Нанять сотрудника', 'Hire staff')
+            : guide?.target === 'upgrade'
+              ? L('Улучшить существующее кафе', 'Upgrade the existing café')
+              : guide?.target === 'vip' ||
+                  (s.mission === 6 && !guide?.kind && s.buildings.some((v) => v.kind === 'bungalow'))
+                ? 'Открыть контракты VIP'
+                : guide?.kind || (mission.tool && (!isCampaign(s) || ![7, 8, 9, 12, 13, 14].includes(s.mission)))
+                  ? 'Перейти к строительству'
+                  : 'Открыть управление';
+  const briefingRewardLabel =
+    isCampaign(s) && s.mission === 10
+      ? L('Сохранить архив и открыть спецвыпуск', 'Archive the island and open the special edition')
+      : !isCampaign(s) && s.mission === 7
+        ? 'Прочитать новость'
+        : !isCampaign(s) && s.mission === 8
+          ? 'Завершить историю'
+          : 'Получить награду и задание';
   return localize(
     <main
       className={`island-game ${layer === 'underground' ? 'underworld' : ''} ${tool ? 'placing' : ''}`}
@@ -986,35 +1134,6 @@ export default function IslandGame() {
         />
       )}
       <div className="game-session" inert={menuOpen || storageBusy}>
-        {!menuOpen && <time className="island-clock">{daylightAt(s.tick).clock}</time>}
-        {s.started && !menuOpen && (
-          <button
-            className={guided('daily', 'daily-launch')}
-            onClick={() => {
-              setDeskSection('daily');
-              setDeskOpen(true);
-              setShop(false);
-              setWindow(null);
-            }}
-          >
-            Island Daily{' '}
-            {s.challenge.reports.some(
-              (r) => r.day > s.challenge.lastReadDay,
-            ) && <b>{L('НОВЫЙ ВЫПУСК', 'NEW ISSUE')}</b>}
-            {s.challenge.investigations.some((i) =>
-              ['research', 'warning'].includes(i.stage),
-            ) && (
-              <b>
-                {
-                  s.challenge.investigations.filter((i) =>
-                    ['research', 'warning'].includes(i.stage),
-                  ).length
-                }{' '}
-                {L('ТЕМЫ', 'STORIES')}
-              </b>
-            )}
-          </button>
-        )}
         <ChallengeDesk
           sim={sim.current}
           open={deskOpen && !menuOpen}
@@ -1105,379 +1224,125 @@ export default function IslandGame() {
           className="island-canvas"
           aria-label="Трёхмерный остров. Выберите постройку и нажмите на свободную клетку. Правая кнопка — камера."
         />
-        {!menuOpen && !collapseArchive && !briefingPending(s) && <div className="expansion-controls">
-          <button className={guided('territory')} disabled={!canExpand} onClick={()=>openWindow('territory')}><Map size={16}/>{layer==='surface'?L('Расширить остров','Expand island'):L('Купить комнату','Buy chamber')}</button>
-          <button className={guided('districts')} disabled={!unlocked('districts')} title={!unlocked('districts') ? t(lockedReason(FEATURE_STAGE.districts)) : undefined} onClick={()=>openWindow('districts')}><Layers size={16}/>{L('Районы','Districts')}{unlocked('districts') ? ` · ${DISTRICT_IDS.reduce((n,id)=>n+districtLevel(s,id),0)}/${DISTRICT_IDS.length*MAX_DISTRICT_LEVEL}` : ''}</button>
-          <button disabled={!s.started} onClick={()=>openWindow('buildings')}><Briefcase size={16}/>{L('Постройки острова','Island buildings')}</button>
-          {unlocked('underground') && <button onClick={()=>{setFocusedFollower(null);openWindow('community');}}><Users size={16}/>{L('Община ордена','Order community')}</button>}
-          {unlocked('budget') && (s.cash<0 || s.bankruptDays>0) && <button className="finance-warning" onClick={()=>openWindow('budget')}><Wallet size={16}/>{s.bankruptDays>=3?L('Работа остановлена: нехватка средств','Operations halted: cash shortage'):L('Касса в минусе — открыть финансы','Cash is negative — open Finance')}</button>}
-          {layer==='underground' && <select aria-label={L('Выбрать подземную комнату','Choose underground chamber')} value={s.challenge.dungeon.active} onChange={e=>chooseRoom(Number(e.target.value))}><option value={0}>{L('Главное подземелье','Main dungeon')}</option>{s.challenge.dungeon.rooms.map(r=><option key={r.id} value={r.id}>{L('Комната','Chamber')} {r.id}</option>)}</select>}
-          {reclaiming && <div className="reclamation-help">{L('Клик — купить участок. Зажмите ЛКМ для перемещения. Старая суша бесплатна.','Click to buy a plot. Hold the left button to pan. Existing land is free.')}<div className="reclaim-sizes">{RECLAMATION_SIZES.map(n=><button key={n} aria-pressed={reclaimSize===n} onClick={()=>{setReclaimSize(n);renderer.current?.setReclamation(true,n);}}>{n} × {n}</button>)}</div><b>{reclaimQuote?(reclaimQuote.issue??`${reclaimQuote.cells.length} ${L('клеток','cells')} · $${reclaimQuote.cost.toLocaleString()}`):`${L('Наведите на берег','Point to the coast')} · $${reclamationPrice(sim.current)} / ${L('клетка','cell')}`}</b><button onClick={()=>{setReclaiming(false);renderer.current?.setReclamation(false);}}>{L('Готово','Done')}</button></div>}
-        </div>}
-        <header className="topbar">
-          <button
-            className="header-save"
-            aria-label="Главное меню"
-            onClick={showMenu}
-          >
-            <Trees size={18} />
-          </button>
-          <div className="brand">
-            <div>
-              <strong>IMMACULATE</strong>
-              <small>ISLAND</small>
-            </div>
-          </div>
-          <button
-            className="stat stat-button"
-            onClick={() => openWindow('budget')}
-            title={
-              unlocked('budget')
-                ? 'Открыть финансовый отчёт'
-                : lockedReason(3)
-            }
-            disabled={!unlocked('budget')}
-          >
-            <Wallet />
-            <div>
-              <small>Бюджет</small>
-              <strong className={s.cash < 0 ? 'negative' : ''}>
-                {money(s.cash)}
-              </strong>
-            </div>
-          </button>
-          <div className="stat">
-            <Users />
-            <div>
-              <small>
-                {incomingBoat
-                  ? `Катер · ${Math.ceil(BOAT_LANDING - incomingBoat.elapsed)} сек.`
-                  : 'На острове'}
-              </small>
-              <strong>
-                {s.guests.length} <em>гостей</em>
-              </strong>
-            </div>
-          </div>
-          <button
-            className="stat stat-button occult-stat"
-            hidden={!unlocked('club')}
-            disabled={!unlocked('club')}
-            onClick={() => openWindow('club')}
-          >
-            <Sparkles />
-            <div>
-              <small>Адренохром</small>
-              <strong>{s.essence}</strong>
-            </div>
-          </button>
-          <div className="day">
-            {daylightAt(s.tick).daylight > .5 ? <Sun size={21} aria-label={L('День', 'Daytime')}/> : <Moon size={21} aria-label={L('Ночь', 'Night')}/>}
-            <div>
-              <strong>День {String(day).padStart(2, '0')}</strong>
-              <small>
-                {s.ghost ? 'Новая репутация' : 'Сезон открытий'}
-              </small>
-            </div>
-          </div>
-          <button
-            className="header-save"
-            aria-label="Сохранения и настройки"
-            title={L('Настройки и сохранения', 'Settings and saves')}
-            onClick={() => openWindow('save')}
-          >
-            <Settings size={19} />
-          </button>
-        </header>
-        <h1 className="sr-only">IMMACULATE ISLAND</h1>
-        <nav className="tool-rail" aria-label="Управление островом">
-          <button
-            className={guided('shop', shop ? 'active' : '')}
-            aria-label="Магазин построек"
-            title="Строительство"
-            onClick={() => {
-              setShop(!shop);
-              setSelected(null);
-              setTool(null);
-              renderer.current?.setTool(null);
-              if (!shop && guide?.kind)
-                setCategory(CATALOG[guide.kind].category);
-            }}
-          >
-            <Plus />
-          </button>
-          <button
-            title={
-              unlocked('budget') ? 'Финансовый отчёт' : lockedReason(3)
-            }
-            aria-label="Финансовый отчёт"
-            className={guided('budget')}
-            disabled={!unlocked('budget')}
-            onClick={() => openWindow('budget')}
-          >
-            <Wallet />
-          </button>
-          <button
-            title={unlocked('vip') ? 'Знаменитости' : lockedReason(6)}
-            aria-label="Знаменитости"
-            className={guided('vip')}
-            disabled={!unlocked('vip')}
-            onClick={() => openWindow('vip')}
-          >
-            <Star />
-          </button>
-          <button
-            title={unlocked('club') ? 'Тайный клуб' : lockedReason(4)}
-            aria-label="Тайный клуб"
-            className={guided('club')}
-            disabled={!unlocked('club')}
-            onClick={() => openWindow('club')}
-          >
-            <Landmark />
-          </button>
-          <button
-            title={
-              canExpand
-                ? 'Расширить территорию'
-                : lockedReason(FEATURE_STAGE[expansionFeature])
-            }
-            aria-label="Расширить территорию"
-            className={guided('territory')}
-            disabled={!canExpand}
-            onClick={() => openWindow('territory')}
-          >
-            <Map />
-          </button>
-          <span />
-          <button
-            title="Управление и правила"
-            aria-label="Управление и правила"
-            onClick={() => openWindow('help')}
-          >
-            <CircleHelp />
-          </button>
-        </nav>
-        {!b && !member && (!s.ghost || briefingPending(s)) && (
-          <aside className="task-panel">
-            <div className="panel-kicker">
-              <span className="dot" />
-              {s.ghost ? 'ГЛАВА II · НОВЫЙ БРЕНД' : 'ГЛАВА I · НАСЛЕДИЕ'}
-            </div>
-            <h2>
-              {s.started
-                ? mission.title
-                : 'Добро пожаловать\nв управление.'}
-            </h2>
-            {!s.started && <p className="mentor-quote">
-              «
-              {s.started
-                ? mission.quote
-                : 'Я предлагаю вам остров, стартовый капитал и полную свободу управления. Некоторые вопросы мы обсудим после открытия.'}
-              »
-            </p>}
-            <div className={`mentor-sign ${s.ghost ? 'ghost-mentor' : ''}`}>
-              <span className="mentor-portrait">
-                {!menuOpen && <MentorPortrait ghost={s.ghost} />}
-              </span>
-              <div>
-                <strong>{MENTOR_NAME}</strong>
-                <small>
-                  {s.ghost
-                    ? 'На связи с той стороны'
-                    : 'Лично заинтересован в успехе'}
-                </small>
-              </div>
-            </div>
-            {s.started ? (
-              <>
-                <div className="task-row">
-                  <span>
-                    {sim.current.missionDone() ? (
-                      <Check size={16} />
-                    ) : (
-                      String(s.mission + 1).padStart(2, '0')
-                    )}
-                  </span>
-                  <div>
-                    <strong>{objectives.length ? L('Условия поручения', 'Assignment checklist') : mission.goal}</strong>
-                    {mission.reward > 0 && (
-                      <small>Вознаграждение: {money(mission.reward)}</small>
-                    )}
-                  </div>
-                </div>
-                {objectives.length > 0 && <ul className="mission-checklist" aria-live="polite">
-                  {objectives.map(o => <li key={o.id} className={o.done ? 'complete' : ''}><span aria-hidden="true">{o.done ? '✓' : '○'}</span>{o.label}</li>)}
-                </ul>}
-                <Progress className="mission-progress" value={objectives.length ? objectives.filter(o=>o.done).length / objectives.length * 100 : progress} />
-                {isCampaign(s) && s.mission === 9 && !briefingPending(s) && <DistrictProjects sim={sim.current} act={act} />}
-                <div className="mission-action">
-                  {sim.current.missionDone() ? (
+        {!menuOpen && !collapseArchive && !briefingPending(s) && ((unlocked('budget') && (s.cash < 0 || s.bankruptDays > 0)) || reclaiming) && (
+          <div className="cmd-floating-alerts">
+            {unlocked('budget') && (s.cash < 0 || s.bankruptDays > 0) && (
+              <button type="button" className="cmd-cash-alert" onClick={() => openWindow('budget')}>
+                <Wallet size={15} />
+                {s.bankruptDays >= 3
+                  ? L('Работа остановлена: нехватка средств', 'Operations halted: cash shortage')
+                  : L('Касса в минусе — открыть финансы', 'Cash is negative — open Finance')}
+              </button>
+            )}
+            {reclaiming && (
+              <div className="reclamation-help">
+                {L('Клик — купить участок. Зажмите ЛКМ для перемещения. Старая суша бесплатна.', 'Click to buy a plot. Hold the left button to pan. Existing land is free.')}
+                <div className="reclaim-sizes">
+                  {RECLAMATION_SIZES.map((n) => (
                     <button
-                      ref={rewardButton}
-                      className={guided('mission', 'primary')}
-                      disabled={storageBusy}
-                      onClick={async () => {
-                        if (changingIsland.current) return;
-                        if (!isCampaign(s) && s.mission === 7) {
-                          openWindow('news');
-                          return;
-                        }
-                        if (isCampaign(s) && s.mission === 10) {
-                          changingIsland.current=true;setStorageBusy(true);speed.current=0;
-                          try {
-                            await pendingSave.current;
-                            const id = await archivePeak(structuredClone(s));
-                            cinematic.current = id;
-                            speed.current = 0;
-                            setShop(false);setDeskOpen(false);setWindow(null);setSelected(null);setSelectedVIP(null);setTool(null);
-                            renderer.current?.startCollapse(s.buildings);
-                            setCollapseArchive(id);
-                          } catch {
-                            cinematic.current = null;
-                            setCollapseArchive(null);
-                            renderer.current?.finishCollapse();
-                            notify(
-                              L(
-                                'Архив не записан. Переход отменён; ваш остров сохранён в текущем состоянии. Освободите место или экспортируйте игру.',
-                                'Archive write failed. Transition cancelled; your island remains intact. Free storage or export your game.',
-                              ),
-                              true,
-                            );
-                          } finally {changingIsland.current=false;setStorageBusy(false);}
-                          return;
-                        }
-                        act(() => sim.current.claimMission());
-                        notify(
-                          s.mission >= (isCampaign(s) ? LAST_MISSION : 9)
-                            ? 'Кампания завершена. Остров открыт для свободного развития.'
-                            : 'Задание выполнено. Открылось следующее поручение.',
-                        );
-                      }}
-                    >
-                      {isCampaign(s) && s.mission === 10
-                        ? L(
-                            'Сохранить архив и открыть спецвыпуск',
-                            'Archive the island and open the special edition',
-                          )
-                        : !isCampaign(s) && s.mission === 7
-                          ? 'Прочитать новость'
-                          : !isCampaign(s) && s.mission === 8
-                            ? 'Завершить историю'
-                            : 'Получить награду и задание'}
-                      <ArrowRight size={16} />
-                    </button>
-                  ) : (
-                    <button
-                      className="secondary"
+                      key={n}
+                      type="button"
+                      aria-pressed={reclaimSize === n}
                       onClick={() => {
-                        if (isCampaign(s) && guide?.kind) {
-                          chooseTool(guide.kind);
-                          return;
-                        }
-                        if (guide?.target === 'night-practices') { openWindow('club'); return; }
-                        if (guide?.target === 'districts') { openWindow('districts'); return; }
-                        if (guide?.target === 'hire') { openWindow('budget'); return; }
-                        if (guide?.target === 'vip') { openWindow('vip'); return; }
-                        if (guide?.target === 'speed') {
-                          speed.current = speed.current ? 4 : 1;
-                          refresh();
-                          return;
-                        }
-                        if (guide?.target === 'upgrade') {
-                          const target = s.buildings.find(
-                            (b) => b.kind === 'cafe',
-                          );
-                          if (target) {
-                            if(layer!=='surface')changeLayer('surface');
-                            setSelected(target.id);
-                            renderer.current?.select(target);
-                            renderer.current?.focus(target.x, target.z);
-                          }
-                          return;
-                        }
-                        if (
-                          s.mission === 5 &&
-                          s.buildings.some((v) =>
-                            ['entrance', 'sealedEntrance'].includes(v.kind),
-                          )
-                        ) {
-                          changeLayer('underground');
-                          setCategory('cult');
-                          setShop(true);
-                          notify(
-                            L('Выберите свободное место для зала под землёй.', 'Choose an open site for the underground hall.'),
-                          );
-                        } else if (s.mission === 6 && guide?.kind)
-                          chooseTool(guide.kind);
-                        else if (
-                          s.mission === 6 &&
-                          s.buildings.some((v) => v.kind === 'bungalow')
-                        )
-                          openWindow('vip');
-                        else if (
-                          isCampaign(s) &&
-                          [3, 7, 8, 9, 12, 13, 14].includes(s.mission)
-                        ) {
-                          setDeskSection(s.mission === 7 ? 'weather' : s.mission === 8 ? 'press' : 'daily');
-                          setDeskOpen(true);
-                        }
-                        else if (mission.tool) chooseTool(mission.tool);
-                        else if (s.mission === 4 || s.mission === 8)
-                          openWindow('club');
-                        else if (s.mission === 6) openWindow('vip');
-                        else openWindow('budget');
+                        setReclaimSize(n);
+                        renderer.current?.setReclamation(true, n);
                       }}
                     >
-                      {guide?.target === 'night-practices'
-                        ? L('Осмотреть ночные практики', 'Inspect the night practices')
-                        : guide?.target === 'districts'
-                        ? L('Открыть районы', 'Open districts')
-                        : guide?.target === 'speed'
-                        ? (speed.current ? L('Ускорить время · 4×', 'Speed up · 4×') : L('Продолжить время', 'Resume time'))
-                        : guide?.target === 'hire'
-                        ? L('Нанять сотрудника', 'Hire staff')
-                        : guide?.target === 'upgrade'
-                        ? L(
-                            'Улучшить существующее кафе',
-                            'Upgrade the existing café',
-                          )
-                        : guide?.target === 'vip' || s.mission === 6 &&
-                            !guide?.kind &&
-                            s.buildings.some((v) => v.kind === 'bungalow')
-                          ? 'Открыть контракты VIP'
-                          : guide?.kind || (mission.tool && (!isCampaign(s)||![7,8,9,12,13,14].includes(s.mission)))
-                            ? 'Перейти к строительству'
-                            : 'Открыть управление'}
-                      <ChevronRight size={16} />
+                      {n} × {n}
                     </button>
-                  )}
+                  ))}
                 </div>
-              </>
-            ) : (
-              <button
-                className="primary start-island"
-                onClick={() => {
-                  s.started = true;
-                  speed.current = 1;
-                  refresh();
-                  chooseTool('pier');
-                }}
-              >
-                Принять остров <ArrowRight size={17} />
-              </button>
+                <b>
+                  {reclaimQuote
+                    ? reclaimQuote.issue ?? `${reclaimQuote.cells.length} ${L('клеток', 'cells')} · $${reclaimQuote.cost.toLocaleString()}`
+                    : `${L('Наведите на берег', 'Point to the coast')} · $${reclamationPrice(sim.current)} / ${L('клетка', 'cell')}`}
+                </b>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReclaiming(false);
+                    renderer.current?.setReclamation(false);
+                  }}
+                >
+                  {L('Готово', 'Done')}
+                </button>
+              </div>
             )}
-            {s.started && (
-              <button
-                className="text-button replay-briefing"
-                onClick={() => {
-                  reviewing.current = true;
-                  setReviewPage(0);
-                }}
-              >
-                Повторить объяснение
-              </button>
-            )}
-          </aside>
+          </div>
+        )}
+        {!menuOpen && !collapseArchive && (
+          <HudTopBar
+            sim={sim.current}
+            speed={speed.current}
+            averageHappiness={average}
+            saving={saving}
+            saved={backupFailed ? L('без копии', 'no backup') : saved}
+            guided={guided}
+            onSpeed={(v) => {
+              speed.current = v;
+              refresh();
+            }}
+            onMenu={() => void showMenu()}
+            onOpenWindow={(w) => openWindow(w)}
+            onOpenDaily={(tab) => {
+              setDeskSection(tab);
+              setDeskOpen(true);
+              setShop(false);
+              setWindow(null);
+            }}
+          />
+        )}
+        <h1 className="sr-only">IMMACULATE ISLAND</h1>
+        {!menuOpen && !collapseArchive && (
+          <HudLeftRail
+            sim={sim.current}
+            shopOpen={shop}
+            sectorDrawerOpen={sectorDrawer}
+            layer={layer}
+            guided={guided}
+            onToggleShop={toggleShopDock}
+            onToggleSectorDrawer={() => setSectorDrawer((v) => !v)}
+            onSelectDistrict={(id) => {
+              setFocusedDistrict(id);
+              openWindow('districts');
+            }}
+            onOpenWindow={(w) => {
+              if (w === 'community') setFocusedFollower(null);
+              openWindow(w);
+            }}
+          />
+        )}
+        {!menuOpen && !collapseArchive && !b && !member && (!s.ghost || briefingPending(s)) && (
+          <OperationalBriefing
+            sim={sim.current}
+            missionTitle={s.started ? mission.title : L('Добро пожаловать в управление.', 'Welcome to management.')}
+            missionGoal={s.started ? mission.goal : L('Остров, капитал и полная свобода управления.', 'An island, capital, and full managerial freedom.')}
+            missionReward={mission.reward}
+            objectives={objectives}
+            missionDone={missionComplete}
+            progress={progress}
+            parkStatus={parkStatus}
+            power={power}
+            storageBusy={storageBusy}
+            menuOpen={menuOpen}
+            guided={guided}
+            rewardButton={rewardButton}
+            actionLabel={briefingActionLabel}
+            rewardLabel={briefingRewardLabel}
+            act={act}
+            onOpenDesk={(tab) => {
+              setDeskSection(tab);
+              setDeskOpen(true);
+              setShop(false);
+              setWindow(null);
+            }}
+            onClaimMission={() => void handleClaimMission()}
+            onMissionAction={handleMissionAction}
+            onReviewBriefing={() => {
+              reviewing.current = true;
+              setReviewPage(0);
+            }}
+          />
         )}
         {member && (
           <aside
@@ -1492,16 +1357,26 @@ export default function IslandGame() {
               <X size={18} />
             </button>
             <div className="panel-kicker">СОВЕТ ОРДЕНА</div>
-            <h2 data-localize={member.orderName ? 'off' : undefined}>
-              {member.orderName || VIP_PROFILES[member.id].name}
-            </h2>
+            <div className="order-card-head">
+              <div className="vip-portrait-frame small">
+                {/* eslint-disable-next-line nextjs/no-img-element -- Local painted 1920s VIP portrait. */}
+                <img
+                  className="vip-portrait"
+                  src={`/art/ui/vip-${member.id}.webp`}
+                  alt={L(VIP_PROFILES[member.id].name, VIP_PROFILES[member.id].nameEn)}
+                />
+              </div>
+              <h2 data-localize={member.orderName ? 'off' : undefined}>
+                {member.orderName || L(VIP_PROFILES[member.id].name, VIP_PROFILES[member.id].nameEn)}
+              </h2>
+            </div>
             <dl>
               <dt>Мирское имя</dt>
-              <dd>{VIP_PROFILES[member.id].name}</dd>
+              <dd>{L(VIP_PROFILES[member.id].name, VIP_PROFILES[member.id].nameEn)}</dd>
               <dt>Сфера деятельности</dt>
-              <dd>{VIP_PROFILES[member.id].profession}</dd>
+              <dd>{L(VIP_PROFILES[member.id].profession, VIP_PROFILES[member.id].professionEn)}</dd>
               <dt>Постоянный бонус</dt>
-              <dd>{VIP_PROFILES[member.id].buff}</dd>
+              <dd>{L(VIP_PROFILES[member.id].buff, VIP_PROFILES[member.id].buffEn)}</dd>
             </dl>
             <label>
               Имя в ордене
@@ -1541,8 +1416,8 @@ export default function IslandGame() {
               <X size={18} />
             </button>
             <div className="panel-kicker">ОБЪЕКТ ОСТРОВА</div>
-            <div className="building-card-picture"><BuildingArt kind={b.kind} god={b.god} level={b.level}/></div>
             <h2>{CATALOG[b.kind].name}</h2>
+            <div className="building-card-picture"><BuildingArt kind={b.kind} god={b.god} level={b.level}/></div>
             <div
               className={`building-status ${sim.current.status(b) === 'Работает' ? 'good' : 'warning'}`}
             >
@@ -1730,41 +1605,6 @@ export default function IslandGame() {
             )}
           </aside>
         )}
-        <div className="park-indicators">
-          <div>
-            <span>Доверие</span>
-            <strong>
-              {Math.round(s.trust)}
-              <small>/100</small>
-            </strong>
-            <div className="meter">
-              <i style={{ width: `${s.trust}%` }} />
-            </div>
-          </div>
-          <div>
-            <span>Престиж</span>
-            <strong>
-              {Math.round(sim.current.prestige())}
-              <small>/100</small>
-            </strong>
-            <div className="meter blue">
-              <i style={{ width: `${sim.current.prestige()}%` }} />
-            </div>
-          </div>
-          <button
-            disabled={!unlocked('club')}
-            onClick={() => openWindow('club')}
-          >
-            <span>Внимание</span>
-            <strong className={s.heat > 50 ? 'negative' : ''}>
-              {Math.round(s.heat)}
-              <small>/100</small>
-            </strong>
-            <div className="meter amber">
-              <i style={{ width: `${s.heat}%` }} />
-            </div>
-          </button>
-        </div>
         {toast && !menuOpen && (
           <output className={`game-toast ${toast.bad ? 'bad' : ''}`}>
             {toast.bad ? <Eye size={17} /> : <Check size={17} />}
@@ -1814,289 +1654,58 @@ export default function IslandGame() {
             </button>
           </div>
         )}
-        {shop && (
-          <section className="build-shop" aria-label="Магазин построек">
-            <div className="shop-top">
-              {shopMode === 'category' || !unlocked('districts') ? (
-                <Tabs
-                  value={category}
-                  onValueChange={(v) => setCategory(v as Category)}
-                >
-                  <TabsList className="category-tabs">
-                    {(Object.keys(CATEGORY_NAMES) as Category[]).map((c) => (
-                      <TabsTrigger
-                        key={c}
-                        value={c}
-                        disabled={
-                          !Object.values(CATALOG).some(
-                            (d) =>
-                              d.category === c &&
-                              d.cost > 0 &&
-                              buildingUnlocked(s, d.id),
-                          )
-                        }
-                      >
-                        {CATEGORY_NAMES[c]}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                </Tabs>
-              ) : (
-                <Tabs
-                  value={shopDistrict}
-                  onValueChange={(v) => setShopDistrict(v as DistrictId)}
-                >
-                  <TabsList className="category-tabs">
-                    {DISTRICT_IDS.map((id) => {
-                      const d = DISTRICTS[id];
-                      const lv = districtLevel(s, id);
-                      return (
-                        <TabsTrigger
-                          key={id}
-                          value={id}
-                          disabled={
-                            !d.kinds.some(
-                              (k) =>
-                                CATALOG[k].cost > 0 &&
-                                k !== 'path' &&
-                                k !== 'corridor' &&
-                                buildingUnlocked(s, k),
-                            )
-                          }
-                        >
-                          {d.code}. {L(d.shortTag.ru, d.shortTag.en)} · {lv}
-                        </TabsTrigger>
-                      );
-                    })}
-                  </TabsList>
-                </Tabs>
-              )}
-              {unlocked('districts') && (
-                <button
-                  type="button"
-                  className="shop-mode-toggle"
-                  onClick={() =>
-                    setShopMode((m) => (m === 'category' ? 'district' : 'category'))
-                  }
-                >
-                  {shopMode === 'category'
-                    ? L('По районам', 'By district')
-                    : L('По категориям', 'By category')}
-                </button>
-              )}
-              <button
-                className="shop-close"
-                aria-label="Закрыть магазин"
-                onClick={() => {
-                  setShop(false);
-                  setTool(null);
-                  renderer.current?.setTool(null);
-                }}
-              >
-                <X size={17} />
-              </button>
-            </div>
-            {s.buildings.length >= buildingLimit(sim.current.worldProfile) && <output className="build-limit-note">{L('Достигнут предел построек. Продайте ненужный объект, чтобы освободить место.', 'Building limit reached. Sell an unused structure to make room.')}</output>}
-            <div className="catalog-scroll">
-              {Object.values(CATALOG)
-                .filter((d) =>
-                  d.cost > 0 &&
-                  d.id !== 'path' &&
-                  d.id !== 'corridor' &&
-                  (shopMode === 'category' || !unlocked('districts')
-                    ? d.category === category
-                    : buildingDistrict(d.id) === shopDistrict),
-                )
-                .flatMap(d=>(d.id==='statue'?(['cthulhu','moloch','dagon'] as const):[undefined]).map(god=>({...d,god})))
-                .map((d) => {
-                  const dist = DISTRICTS[buildingDistrict(d.id)];
-                  return (
-                    <button
-                      key={d.id+(d.god??'')}
-                      className={guided(
-                        `item-${d.id}`,
-                        `catalog-item ${tool === d.id ? 'chosen' : ''}`,
-                      )}
-                      disabled={!buildingUnlocked(s, d.id) || s.buildings.length >= buildingLimit(sim.current.worldProfile)}
-                      onClick={() => {if(d.god)statueGod.current=d.god;chooseTool(d.id);}}
-                      title={
-                        buildingUnlocked(s, d.id)
-                          ? `${d.description} Содержание: ${money(d.upkeep)} в день.`
-                          : lockedReason(BUILDING_STAGE[d.id])
-                      }
-                    >
-                      <span
-                        className="catalog-visual"
-                        style={
-                          {
-                            '--asset-color': d.color,
-                          } as React.CSSProperties
-                        }
-                      >
-                        <BuildingArt kind={d.id} god={d.god} />
-                        {!buildingUnlocked(s, d.id) && (
-                          <LockKeyhole className="catalog-lock" size={22} />
-                        )}
-                        {d.layer === 'underground' && (
-                          <ArrowDown
-                            className="underground-badge"
-                            size={13}
-                          />
-                        )}
-                        {unlocked('districts') && (
-                          <span className="catalog-district-tag">
-                            {L(dist.shortTag.ru, dist.shortTag.en)}
-                          </span>
-                        )}
-                      </span>
-                      <strong>{d.god ? L({cthulhu:'Ктулху',moloch:'Молох',dagon:'Дагон'}[d.god],{cthulhu:'Cthulhu',moloch:'Moloch',dagon:'Dagon'}[d.god]) : d.name}</strong>
-                      <small>
-                        {buildingUnlocked(s, d.id)
-                          ? `${money(sim.current.buildCost(d.id))}${d.essenceCost ? ` · ${d.essenceCost} ◇` : ''}`
-                          : `Задание ${BUILDING_STAGE[d.id] + 1}`}
-                      </small>
-                    </button>
-                  );
-                })}
-            </div>
-            <div className="shop-hint">
-              <Hand size={13} />
-              {tool === 'path'
-                ? L('Shift + ЛКМ — рисовать дорожку; ЛКМ — перемещать камеру.', 'Shift + left drag paints paths; left drag pans the camera.')
-                : 'Выберите объект, затем свободную клетку острова.'}
-              <span>Зелёный — можно строить</span>
-            </div>
-          </section>
-        )}
-        <div className="camera-tools">
-          <button
-            title="Приблизить"
-            aria-label="Приблизить"
-            onClick={() => {
+        {!menuOpen && !collapseArchive && (
+          <TacticalMinimap
+            sim={sim.current}
+            layer={layer}
+            onFocusCell={(gx, gz) => renderer.current?.focus(gx, gz)}
+            onZoomIn={() => {
               if (renderer.current)
                 renderer.current.camera.radius = Math.max(
-                  24,
-                  renderer.current.camera.radius * 0.82,
+                  renderer.current.camera.lowerRadiusLimit ?? 5.5,
+                  renderer.current.camera.radius * 0.78,
                 );
             }}
-          >
-            <Plus />
-          </button>
-          <button
-            title="Отдалить"
-            aria-label="Отдалить"
-            onClick={() => {
+            onZoomOut={() => {
               if (renderer.current)
                 renderer.current.camera.radius = Math.min(
-                  125,
-                  renderer.current.camera.radius * 1.2,
+                  renderer.current.camera.upperRadiusLimit ?? 125,
+                  renderer.current.camera.radius * 1.25,
                 );
             }}
-          >
-            <Minus />
-          </button>
-          <button
-            title="Повернуть остров"
-            aria-label="Повернуть остров"
-            onClick={() => {
-              if (renderer.current)
-                renderer.current.camera.alpha += Math.PI / 4;
+            onRotate={() => {
+              if (renderer.current) renderer.current.camera.alpha += Math.PI / 4;
             }}
-          >
-            <RotateCcw />
-          </button>
-          <button
-            title="Общий вид"
-            aria-label="Общий вид"
-            onClick={() => {
-              renderer.current?.resetView();
+            onResetView={() => renderer.current?.resetView()}
+          />
+        )}
+        {!menuOpen && !collapseArchive && (
+          <HudBottomDock
+            sim={sim.current}
+            layer={layer}
+            shopOpen={shop}
+            shopMode={shopMode}
+            category={category}
+            shopDistrict={shopDistrict}
+            tool={tool}
+            guided={guided}
+            onChangeLayer={changeLayer}
+            onChooseRoom={chooseRoom}
+            onSetShopMode={setShopMode}
+            onSetCategory={setCategory}
+            onSetShopDistrict={setShopDistrict}
+            onSelectBuilding={(kind, god) => {
+              if (god) statueGod.current = god;
+              chooseTool(kind);
             }}
-          >
-            <Compass />
-          </button>
-        </div>
-        <footer className="bottom-hud">
-          <Tabs
-            value={layer}
-            onValueChange={(v) => changeLayer(v as Layer)}
-          >
-            <TabsList className="layer-tabs">
-              <TabsTrigger value="surface">
-                <Leaf size={16} />
-                Поверхность
-              </TabsTrigger>
-              <TabsTrigger
-                value="underground"
-                disabled={!unlocked('underground')}
-                title={
-                  !unlocked('underground') ? lockedReason(5) : undefined
-                }
-              >
-                <Layers size={16} />
-                Подземелье
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <div
-            className={`open-park ${parkStatus === 'open' ? 'is-open' : ''}`}
-            aria-label={L('Приём гостей', 'Guest admissions')}
-            title={L('Автоматический режим: 08:00–20:00. Нужен работающий причал; во время эвакуации приём приостановлен.', 'Automatic schedule: 08:00–20:00. Requires an operating pier; admissions pause during evacuation.')}
-          >
-            <span className="dot" />
-            {parkStatus === 'open' ? L('Парк открыт · до 20:00', 'Park open · until 20:00')
-              : parkStatus === 'night' ? L('Ночь · откроемся в 08:00', 'Night · opens at 08:00')
-              : parkStatus === 'evacuating' ? L('Эвакуация · приём остановлен', 'Evacuation · admissions paused')
-              : parkStatus === 'pier' ? L('Нужен работающий причал', 'Operating pier required')
-              : L('Подготовка к открытию', 'Preparing to open')}
-          </div>
-          <div className="time-controls">
-            <button
-              className={!speed.current ? 'active' : ''}
-              aria-label="Пауза"
-              onClick={() => {
-                speed.current = 0;
-                refresh();
-              }}
-            >
-              <Pause size={15} />
-            </button>
-            {[1, 2, 4].map((v) => (
-              <button
-                key={v}
-                className={guided(
-                  v === 4 ? 'speed' : '',
-                  speed.current === v ? 'active' : '',
-                )}
-                aria-label={`Скорость ${v}`}
-                onClick={() => {
-                  speed.current = v;
-                  refresh();
-                }}
-              >
-                {v === 1 ? <Play size={15} /> : <>{v}×</>}
-              </button>
-            ))}
-          </div>
-          <div
-            className="day-progress"
-            title={L("Сутки: 5 минут при скорости ×1. Парк: 08:00–20:00.","Full day: 5 minutes at ×1. Park: 08:00–20:00.")}
-          >
-            <i
-              style={{
-                width: `${(((s.tick / 10) % DAY_SECONDS) / DAY_SECONDS) * 100}%`,
-              }}
-            />
-          </div>
-          <span className="save-status">
-            {saving
-              ? 'Сохраняем…'
-              : backupFailed
-                ? L('Остров сохранён · резервная копия не создана', 'Island saved · backup failed')
-                : saved
-                ? `Сохранено ${saved}`
-                : 'ПРОТОТИП 0.1'}
-          </span>
-        </footer>
+            onCloseShop={() => {
+              setShop(false);
+              setTool(null);
+              renderer.current?.setTool(null);
+            }}
+            onOpenClub={() => openWindow('club')}
+          />
+        )}
         <Dialog
           open={!!windowName}
           onOpenChange={(open) => {
@@ -2105,7 +1714,7 @@ export default function IslandGame() {
         >
           <DialogContent
             data-practice={windowName === 'club' ? s.mini?.mode ?? miniMode : undefined}
-            className={`game-dialog ${['club','community','districts'].includes(windowName??'') ? 'wide-dialog' : ''} ${windowName==='territory'&&layer==='surface'?'territory-dialog':''}`}
+            className={`game-dialog ${['club','community','districts','vip'].includes(windowName??'') ? 'wide-dialog' : ''} ${windowName==='territory'&&layer==='surface'?'territory-dialog':''}`}
           >
             <DialogHeader>
               <DialogTitle>
@@ -2270,152 +1879,204 @@ export default function IslandGame() {
                 )}
               </>
             )}
-            {windowName === 'vip' && (
-              <>
-                <div className="influence-line">
-                  <Star size={17} />
-                  Влияние: {s.influence} · Мест в совете: 2
-                </div>
-                <div className="airport-requirement">
-                  <strong>
-                    {sim.current.operational('airport')
-                      ? 'Аэропорт готов к приёму VIP'
-                      : 'Для приглашений нужен работающий аэропорт'}
-                  </strong>
-                  <p>
-                    Площадка 3×3 · $4 200 · свободный проход и 4 единицы мощности.
-                    Самолёт прибывает за 16 секунд, затем начинается визит
-                    на 45 секунд.
-                  </p>
-                  {!sim.current.operational('airport') && (
-                    <button
-                      className="secondary"
-                      onClick={() =>
-                        chooseTool(
-                          !airport
-                            ? 'airport'
-                            : airportNeedsPower
-                              ? 'generator'
-                              : 'airport',
-                        )
-                      }
-                    >
-                      {!airport
-                        ? 'Построить аэропорт'
-                        : airportNeedsPower
-                          ? 'Добавить энергостанцию'
-                          : L('Проверить площадку аэропорта','Check airport site')}
-                    </button>
-                  )}
-                </div>
-                {(
-                  [
-                    {
-                      id: 'singer',
-                      name: 'Лана Вейл',
-                      role: 'Поп-звезда',
-                      text: 'Аэропорт, бунгало, действующая карусель и доверие не ниже 50.',
-                      bonus: 'Бонус: +12 престижа, больше спроса.',
-                    },
-                    {
-                      id: 'chef',
-                      name: 'Марк Соль',
-                      role: 'Шеф-повар',
-                      text: 'Аэропорт, бунгало, действующее кафе, вода и доверие не ниже 50.',
-                      bonus:
-                        'Бонус: +12 престижа и лучшее настроение гостей.',
-                    },
-                  ] as const
-                ).map((v) => {
-                  const state = s.vip.find((x) => x.id === v.id);
-                  const issue = sim.current.vipIssue(v.id);
-                  const flight = s.transport.flights.find(
-                    (f) => f.vipId === v.id && !f.landed,
-                  );
-                  return (
-                    <article key={v.id} className="vip-card">
-                      <div className="vip-initials">
-                        {t(v.name)
-                          .split(' ')
-                          .map((x) => x[0])
-                          .join('')}
-                      </div>
-                      <div>
-                        <small>{v.role}</small>
-                        <h3
-                          data-localize={
-                            state?.orderName ? 'off' : undefined
-                          }
-                        >
-                          {state?.orderName || v.name}
-                        </h3>
-                        {state?.status === 'member' && (
-                          <button
-                            className="text-button"
-                            onClick={() => {
-                              setWindow(null);
-                              changeLayer('underground');
-                              setSelectedVIP(v.id);
-                              setOrderName(state.orderName ?? '');
-                              const hall = s.buildings.find(
-                                (b) => b.kind === 'hall',
-                              );
-                              if (hall)
-                                renderer.current?.focus(
-                                  hall.x + 1,
-                                  hall.z + 1,
-                                );
-                            }}
-                          >
-                            Участник ордена
-                          </button>
-                        )}
-                        <p>{v.text}</p>
-                        <p className="positive">{v.bonus}</p>
-                        {state?.status === 'member' ? (
-                          <span className="member-label">
-                            <Check size={15} />В совете клуба
-                          </span>
-                        ) : state?.status === 'flying' ? (
-                          <span className="fine-print">
-                            Самолёт в пути · до прибытия{' '}
-                            {Math.max(
-                              0,
-                              Math.ceil(
-                                FLIGHT_LANDING - (flight?.elapsed ?? 0),
-                              ),
-                            )}{' '}
-                            сек.
-                          </span>
-                        ) : state?.status === 'invited' ? (
-                          <span className="fine-print">
-                            Оценка визита через {Math.ceil(state.remaining)}{' '}
-                            сек.
-                          </span>
-                        ) : (
-                          <button
-                            className={guided(
-                              `invite-${v.id}`,
-                              'secondary',
+            {windowName === 'vip' && (() => {
+              const memberCount = s.vip.filter((x) => x.status === 'member').length;
+              const vipBonus = vipBonuses(s.vip);
+              const readyCount = VIP_IDS.filter((id) => !sim.current.vipIssue(id)).length;
+              const visibleVips = VIP_IDS.filter((id) => {
+                const st = s.vip.find((x) => x.id === id);
+                if (vipFilter === 'member') return st?.status === 'member';
+                if (vipFilter === 'ready') return !sim.current.vipIssue(id);
+                return true;
+              });
+              return (
+                <>
+                  <div className="vip-toolbar">
+                    <div className="influence-line">
+                      <Star size={17} />
+                      {L(
+                        `Влияние: ${s.influence} · В совете: ${memberCount} / ${VIP_IDS.length} · Престиж VIP: +${vipBonus.prestigeFlat}`,
+                        `Influence: ${s.influence} · Council: ${memberCount} / ${VIP_IDS.length} · VIP Prestige: +${vipBonus.prestigeFlat}`,
+                      )}
+                    </div>
+                    <div className="vip-filter-tabs" role="tablist">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={vipFilter === 'all'}
+                        className={vipFilter === 'all' ? 'active' : ''}
+                        onClick={() => setVipFilter('all')}
+                      >
+                        {L(`Все (${VIP_IDS.length})`, `All (${VIP_IDS.length})`)}
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={vipFilter === 'ready'}
+                        className={vipFilter === 'ready' ? 'active' : ''}
+                        onClick={() => setVipFilter('ready')}
+                      >
+                        {L(`Доступные (${readyCount})`, `Ready (${readyCount})`)}
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={vipFilter === 'member'}
+                        className={vipFilter === 'member' ? 'active' : ''}
+                        onClick={() => setVipFilter('member')}
+                      >
+                        {L(`В совете (${memberCount})`, `Members (${memberCount})`)}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="airport-requirement">
+                    <strong>
+                      {sim.current.operational('airport')
+                        ? 'Аэропорт готов к приёму VIP'
+                        : 'Для приглашений нужен работающий аэропорт'}
+                    </strong>
+                    <p>
+                      Площадка 3×3 · $4 200 · свободный проход и 4 единицы мощности.
+                      Самолёт прибывает за 16 секунд, затем начинается визит
+                      на 45 секунд.
+                    </p>
+                    {!sim.current.operational('airport') && (
+                      <button
+                        className="secondary"
+                        onClick={() =>
+                          chooseTool(
+                            !airport
+                              ? 'airport'
+                              : airportNeedsPower
+                                ? 'generator'
+                                : 'airport',
+                          )
+                        }
+                      >
+                        {!airport
+                          ? 'Построить аэропорт'
+                          : airportNeedsPower
+                            ? 'Добавить энергостанцию'
+                            : L('Проверить площадку аэропорта', 'Check airport site')}
+                      </button>
+                    )}
+                  </div>
+                  <div className="vip-grid">
+                    {visibleVips.length === 0 ? (
+                      <p className="vip-empty">
+                        {vipFilter === 'ready'
+                          ? L(
+                              'Пока нет кандидатов, чьи условия полностью выполнены.',
+                              'No candidates currently meet all visit requirements.',
+                            )
+                          : L(
+                              'В совете клуба пока нет участников VIP.',
+                              'No VIPs have joined the club council yet.',
                             )}
-                            disabled={!!issue}
-                            title={issue ?? undefined}
-                            onClick={() =>
-                              act(() => sim.current.invite(v.id))
-                            }
+                      </p>
+                    ) : (
+                      visibleVips.map((id) => {
+                        const v = VIP_PROFILES[id];
+                        const state = s.vip.find((x) => x.id === id);
+                        const issue = sim.current.vipIssue(id);
+                        const flight = s.transport.flights.find(
+                          (f) => f.vipId === id && !f.landed,
+                        );
+                        const displayName = L(v.name, v.nameEn);
+                        const isMember = state?.status === 'member';
+                        return (
+                          <article
+                            key={id}
+                            className={`vip-card ${isMember ? 'is-member' : !issue ? 'is-ready' : ''}`}
                           >
-                            Пригласить · $900 + 5 влияния
-                          </button>
-                        )}
-                        {issue && (!state || state.status === 'failed') && (
-                          <p className="fine-print">{issue}</p>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
-              </>
-            )}
+                            <div className="vip-portrait-frame">
+                              {/* eslint-disable-next-line nextjs/no-img-element -- Local painted 1920s VIP portrait. */}
+                              <img
+                                className="vip-portrait"
+                                src={`/art/ui/vip-${id}.webp`}
+                                alt={displayName}
+                              />
+                            </div>
+                            <div className="vip-card-body">
+                              <small>{L(v.role, v.roleEn)}</small>
+                              <h3
+                                data-localize={
+                                  state?.orderName ? 'off' : undefined
+                                }
+                              >
+                                {state?.orderName || displayName}
+                              </h3>
+                              {isMember && (
+                                <button
+                                  className="text-button"
+                                  onClick={() => {
+                                    setWindow(null);
+                                    changeLayer('underground');
+                                    setSelectedVIP(id);
+                                    setOrderName(state.orderName ?? '');
+                                    const hall = s.buildings.find(
+                                      (b) => b.kind === 'hall',
+                                    );
+                                    if (hall)
+                                      renderer.current?.focus(
+                                        hall.x + 1,
+                                        hall.z + 1,
+                                      );
+                                  }}
+                                >
+                                  Участник ордена
+                                </button>
+                              )}
+                              <p className="vip-req">
+                                {L(v.requirementText, v.requirementTextEn)}
+                              </p>
+                              <p className="positive">
+                                {L(`Бонус: ${v.buff}.`, `Bonus: ${v.buffEn}.`)}
+                              </p>
+                              {isMember ? (
+                                <span className="member-label">
+                                  <Check size={15} />
+                                  {L('В совете клуба', 'In club council')}
+                                </span>
+                              ) : state?.status === 'flying' ? (
+                                <span className="fine-print">
+                                  {L(
+                                    `Самолёт в пути · до прибытия ${Math.max(0, Math.ceil(FLIGHT_LANDING - (flight?.elapsed ?? 0)))} сек.`,
+                                    `Plane en route · landing in ${Math.max(0, Math.ceil(FLIGHT_LANDING - (flight?.elapsed ?? 0)))}s.`,
+                                  )}
+                                </span>
+                              ) : state?.status === 'invited' ? (
+                                <span className="fine-print">
+                                  {L(
+                                    `Оценка визита через ${Math.ceil(state.remaining)} сек.`,
+                                    `Visit evaluation in ${Math.ceil(state.remaining)}s.`,
+                                  )}
+                                </span>
+                              ) : (
+                                <button
+                                  className={guided(`invite-${id}`, 'secondary')}
+                                  disabled={!!issue}
+                                  title={issue ?? undefined}
+                                  onClick={() => act(() => sim.current.invite(id))}
+                                >
+                                  {L(
+                                    `Пригласить · $${v.cost} + ${v.influenceCost} влияния`,
+                                    `Invite · $${v.cost} + ${v.influenceCost} influence`,
+                                  )}
+                                </button>
+                              )}
+                              {issue && (!state || state.status === 'failed') && (
+                                <p className="fine-print">{issue}</p>
+                              )}
+                            </div>
+                          </article>
+                        );
+                      })
+                    )}
+                  </div>
+                </>
+              );
+            })()}
             {windowName==='help' && <button className="secondary" onClick={()=>setWindow('sound')}>{L('Настройки звука','Sound settings')}</button>}
             {windowName==='help' && s.ghost && <button className="secondary" onClick={()=>act(()=>{s.challenge.campaign.commentsMuted=!s.challenge.campaign.commentsMuted;})}>{s.challenge.campaign.commentsMuted?L('Включить комментарии привида','Enable ghost comments'):L('Отключить комментарии привида','Mute ghost comments')}</button>}
             {windowName === 'territory' && <TerritoryPanel sim={sim.current} act={act} layer={layer} onMap={startReclamation} onRoom={chooseRoom} />}

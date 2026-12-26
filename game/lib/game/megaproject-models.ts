@@ -1,4 +1,5 @@
 import { MeshBuilder, Mesh, TransformNode, Vector3, StandardMaterial, Color3, FresnelParameters } from './babylon.ts';
+import { updateLiveMegaprojectRigs } from './megaproject-animations.ts';
 import type { Workshop } from './building-models';
 import type { BuildingKind } from './content';
 
@@ -98,6 +99,7 @@ export function createMegaproject(w: Workshop, root: TransformNode, kind: Buildi
 }
 
 export function animateMegaproject(root: TransformNode, time: number) {
+  if (updateLiveMegaprojectRigs(root, time)) return;
   for(const n of root.getDescendants(false)) if(n instanceof TransformNode) {
     const m=n.metadata;
     if(m?.megaMotion==='coaster') {const t=time*.65-m.offset,p=coasterPoint(t,m.span),next=coasterPoint(t+.01,m.span);n.position.copyFrom(p);n.position.y+=.15;n.rotation.y=Math.atan2(next.x-p.x,next.z-p.z);}

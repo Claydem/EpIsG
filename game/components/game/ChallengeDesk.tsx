@@ -24,6 +24,7 @@ import {
   admissionValue,
   publicationDemand,
 } from '@/lib/game/guest-experience';
+import { BuildingArt } from './BuildingArt';
 import { ChallengeArt } from './ChallengeArt';
 import { RecoveryPanel } from './RecoveryPanel';
 import '@/app/challenge.css';
@@ -120,83 +121,115 @@ export function ChallengeDesk({
       }}
     >
       <DialogContent className="challenge-desk" showCloseButton={false}>
-        <button type="button" className="desk-close" aria-label={L('Закрыть газету','Close newspaper')} onClick={onClose}>×</button>
-        <DialogTitle className="desk-title">Island Daily</DialogTitle>
-        <DialogDescription>
-          {L(
-            'Личный стол управляющего · ежедневный выпуск без платы за содержание',
-            'The manager’s desk · a daily paper with no upkeep cost',
-          )}
-        </DialogDescription>
-        <nav className="desk-tabs">
-          {tabs.map(([id, label]) => (
+        <div className="desk-chrome">
+          <header className="desk-header">
+            <div className="desk-header-plate">
+              <DialogTitle className="desk-title">
+                {L('Стол управляющего · Island Daily', 'Manager’s Desk · Island Daily')}
+              </DialogTitle>
+              <DialogDescription>
+                {L(
+                  'Ежедневный вестник, редакции, береговая служба и совет в глубине',
+                  'Daily broadsheet, newsrooms, coastal service and council in the depths',
+                )}
+              </DialogDescription>
+            </div>
             <button
-              key={id}
-              className={tab === id ? 'active' : ''}
-              onClick={() => setTab(id)}
+              type="button"
+              className="desk-close"
+              aria-label={L('Закрыть газету', 'Close newspaper')}
+              onClick={onClose}
             >
-              {label}
-              {id === 'press' && active.length > 0 ? (
-                <b>{active.length}</b>
-              ) : null}
+              ×
             </button>
-          ))}
-        </nav>
+          </header>
+          <nav className="desk-tabs">
+            {tabs.map(([id, label]) => (
+              <button
+                key={id}
+                className={tab === id ? 'active' : ''}
+                onClick={() => setTab(id)}
+              >
+                {label}
+                {id === 'press' && active.length > 0 ? (
+                  <b>{active.length}</b>
+                ) : null}
+              </button>
+            ))}
+          </nav>
+        </div>
+        <div className="desk-scroll">
         {tab === 'daily' && (
           <div className={'newspaper ' + (secret ? 'classified' : '')}>
-            {!secret && <RecoveryPanel sim={sim} act={act}/>}
-            <div className="issue-controls">
-              <select
-                aria-label={L('Выпуск', 'Issue')}
-                value={issue}
-                onChange={(e) => {
-                  setIssue(Number(e.target.value));
-                  setSecret(false);
-                }}
-              >
-                <option value={-1}>
-                  {L('Последний выпуск', 'Latest issue')}
-                </option>
-                {[...reports].reverse().map((r, i) => (
-                  <option key={i} value={r.day}>
-                    {L('День', 'Day')} {r.day}
-                  </option>
-                ))}
-              </select>
-              {s.tutorial.briefed >= 5 && (
-                <button
-                  className="secret-toggle"
-                  onClick={() => {
-                    setSecret(!secret);
-                    c.secretRead = true;
-                  }}
-                >
-                  {secret
-                    ? L('К публичному выпуску', 'Public edition')
-                    : L('Вскрыть личный конверт', 'Open private envelope')}
-                </button>
-              )}
-            </div>
+            {!secret && <RecoveryPanel sim={sim} act={act} />}
             <header className="paper-masthead">
-              <small>
-                {secret
-                  ? L(
-                      'ТОЛЬКО УПРАВЛЯЮЩЕМУ И СОВЕТУ ОРДЕНА',
-                      'MANAGER AND ORDER COUNCIL ONLY',
-                    )
-                  : L(
-                      'ОСТРОВНАЯ ГАЗЕТА · ОСНОВАНА В ПЕРВЫЙ ДЕНЬ',
-                      'THE ISLAND NEWSPAPER · ESTABLISHED DAY ONE',
-                    )}
-              </small>
-              <h2>
-                {secret
-                  ? L('Секретное приложение', 'Private appendix')
-                  : 'Island Daily'}
-              </h2>
-              <div>
+              <div className="masthead-top">
+                <div className="masthead-issue">
+                  <select
+                    aria-label={L('Выпуск', 'Issue')}
+                    value={issue}
+                    onChange={(e) => {
+                      setIssue(Number(e.target.value));
+                      setSecret(false);
+                    }}
+                  >
+                    <option value={-1}>
+                      {L('Последний выпуск', 'Latest issue')}
+                    </option>
+                    {[...reports].reverse().map((r, i) => (
+                      <option key={i} value={r.day}>
+                        {L('День', 'Day')} {r.day}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="masthead-center">
+                  <small>
+                    {secret
+                      ? L(
+                          'ТОЛЬКО УПРАВЛЯЮЩЕМУ И СОВЕТУ ОРДЕНА',
+                          'MANAGER AND ORDER COUNCIL ONLY',
+                        )
+                      : L(
+                          'ЕЖЕДНЕВНЫЙ ВЕСТНИК И БЮЛЛЕТЕНЬ ОСТРОВА',
+                          'THE ISLAND DAILY GAZETTE & BULLETIN',
+                        )}
+                  </small>
+                  <h2>
+                    {secret
+                      ? L('Секретное приложение', 'Private appendix')
+                      : 'ISLAND DAILY'}
+                  </h2>
+                </div>
+                <div className="masthead-envelope-slot">
+                  {s.tutorial.briefed >= 5 && (
+                    <button
+                      type="button"
+                      className="secret-toggle"
+                      onClick={() => {
+                        setSecret(!secret);
+                        c.secretRead = true;
+                      }}
+                    >
+                      <span className="envelope-stamp">
+                        {secret
+                          ? L('К публичному выпуску', 'Public edition')
+                          : L('Вскрыть личный конверт', 'Open private envelope')}
+                      </span>
+                      <span className="envelope-seal" aria-hidden="true" />
+                      <small className="envelope-note">
+                        {secret
+                          ? L('ОБЫЧНЫЙ НОМЕР', 'PUBLIC EDITION')
+                          : L('ТОЛЬКО УПРАВЛЯЮЩЕМУ / VIP', 'MANAGER / VIP ONLY')}
+                      </small>
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="masthead-dateline">
                 <span>
-                  {L('День', 'Day')} {day}
+                  {L('Выпуск №', 'Issue #')}
+                  {day} · {L('День', 'Day')} {day}
                 </span>
                 <span>
                   {secret
@@ -205,8 +238,8 @@ export function ChallengeDesk({
                         'Personal copy. Not for guests.',
                       )
                     : L(
-                        'Цена выпуска: $0 · содержание: $0',
-                        'Issue: $0 · upkeep: $0',
+                        'Основана в первый день · Цена: $0 · Содержание: $0',
+                        'Established Day One · Price: $0 · Upkeep: $0',
                       )}
                 </span>
               </div>
@@ -289,48 +322,57 @@ export function ChallengeDesk({
                 {report && (
                   <>
                     <div className="paper-numbers">
-                      <div>
+                      <div className="kpi-income">
                         <small>{L('Выручка', 'Revenue')}</small>
                         <strong>{cash(report.income)}</strong>
                       </div>
-                      <div>
+                      <div className="kpi-cost">
                         <small>{L('Расходы', 'Operating costs')}</small>
-                        <strong>{cash(report.cost)}</strong>
+                        <strong>{report.cost > 0 ? '−' + cash(report.cost) : cash(0)}</strong>
                       </div>
-                      <div>
+                      <div className={report.income - report.cost >= 0 ? 'kpi-net-pos' : 'kpi-net-neg'}>
                         <small>
-                          {L('Результат дня', 'Operating result')}
+                          {L('Итог дня', 'Operating result')}
                         </small>
-                        <strong>{cash(report.income - report.cost)}</strong>
+                        <strong>
+                          {report.income - report.cost >= 0 ? '+' : '−'}
+                          {cash(Math.abs(report.income - report.cost))}
+                        </strong>
                       </div>
-                      <div>
+                      <div className="kpi-trust">
                         <small>{L('Репутация', 'Reputation')}</small>
                         <strong>
-                          {Math.round(report.trust)}{' '}
-                          <em>
+                          {Math.round(report.trust)}
+                          <span className="trust-star" aria-hidden="true">★</span>{' '}
+                          <em className={report.trustChange < 0 ? 'neg' : ''}>
                             {report.trustChange >= 0 ? '+' : ''}
                             {report.trustChange.toFixed(1)}
                           </em>
                         </strong>
                       </div>
                     </div>
-                    <p>
-                      {L(
-                        'Гостей прибыло / уехало',
-                        'Arrivals / departures',
-                      )}
-                      : {report.visitors} / {report.departures} ·{' '}
-                      {L('Средняя оценка', 'Average review')}:{' '}
-                      {report.departures
-                        ? Math.round(report.averageReview) + '/100'
-                        : '—'}{' '}
-                      · {L('Строительство', 'Construction')}:{' '}
-                      {cash(report.construction)} ·{' '}
-                      {L('Финансирование', 'Funding')}:{' '}
-                      {cash(report.funding)}
-                    </p>
+                    <div className="paper-summary-bar">
+                      <span>
+                        <b>{L('Гостей прибыло / уехало', 'Arrivals / departures')}</b>{' '}
+                        {report.visitors} / {report.departures}
+                      </span>
+                      <span>
+                        <b>{L('Средняя оценка', 'Average review')}</b>{' '}
+                        {report.departures
+                          ? Math.round(report.averageReview) + '/100'
+                          : '—'}
+                      </span>
+                      <span>
+                        <b>{L('Строительство', 'Construction')}</b>{' '}
+                        {cash(report.construction)}
+                      </span>
+                      <span>
+                        <b>{L('Финансирование', 'Funding')}</b>{' '}
+                        {cash(report.funding)}
+                      </span>
+                    </div>
                     <div className="paper-columns">
-                      <section>
+                      <section className="paper-col-ledger">
                         <h3>
                           {L(
                             'Кассы и расходы',
@@ -341,24 +383,28 @@ export function ChallengeDesk({
                           <thead>
                             <tr>
                               <th>{L('Источник', 'Source')}</th>
-                              <th>{L('Доход', 'Income')}</th>
-                              <th>{L('Расход', 'Cost')}</th>
-                              <th>{L('Услуги', 'Services')}</th>
+                              <th className="num">{L('Доход', 'Income')}</th>
+                              <th className="num">{L('Расход', 'Cost')}</th>
+                              <th className="num">{L('Услуги', 'Services')}</th>
                             </tr>
                           </thead>
                           <tbody>
                             {report.sources.map((r) => (
                               <tr key={r.key}>
                                 <td>{t(r.label)}</td>
-                                <td>{cash(r.income)}</td>
-                                <td>{cash(r.cost)}</td>
-                                <td>{r.served || '—'}</td>
+                                <td className={r.income > 0 ? 'num num-in' : 'num muted-num'}>
+                                  {r.income > 0 ? '+' + cash(r.income) : '—'}
+                                </td>
+                                <td className={r.cost > 0 ? 'num num-out' : 'num muted-num'}>
+                                  {r.cost > 0 ? '−' + cash(r.cost) : '—'}
+                                </td>
+                                <td className="num">{r.served || '—'}</td>
                               </tr>
                             ))}
                           </tbody>
                         </table>
                       </section>
-                      <section>
+                      <section className="paper-col-supporters">
                         <h3>
                           {L(
                             'Гости, поддержавшие остров',
@@ -370,7 +416,7 @@ export function ChallengeDesk({
                             {report.contributors.map((r, i) => (
                               <tr key={i}>
                                 <td>{t(r.name)}</td>
-                                <td>{cash(r.amount)}</td>
+                                <td className="num num-in">{cash(r.amount)}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -623,77 +669,99 @@ export function ChallengeDesk({
         {tab === 'weather' && sim.challengeUnlocked('weather') && (
           <div className="desk-page">
             <h2>{L('Береговая служба', 'Coastal service')}</h2>
-            <p>{L('Эвакуация прекращает прибытия и направляет гостей к причалу. Она защищает людей; здания защищают дамбы и насосы. Приём возобновится днём после отступления воды и восстановления причала.','Evacuation stops arrivals and directs guests to the pier. It protects people; seawalls and pumps protect buildings. Daytime admissions resume when the water recedes and the pier is operational.')}</p>
-            <strong>{L('Осталось гостей','Guests remaining')}: {s.guests.length} · {L('Причал','Pier')}: {sim.operational('pier')?L('работает','operating'):L('нужен ремонт или строительство','repair or construction required')}</strong>
-            <ChallengeArt
-              className="weather-illustration"
-              sheet="newspaper-illustrations-v1.png"
-              index={2}
-            />
-            {c.weather ? (
-              <>
-                <h3>
-                  {t(
-                    { storm: 'Шторм', flood: 'Паводок', heat: 'Жара' }[
-                      c.weather.kind
-                    ],
-                  )}{' '}
-                  · {L('Фаза', 'Phase')}:{' '}
-                  {t(
-                    {
-                      forecast: 'Прогноз',
-                      active: 'Активная фаза',
-                      recovery: 'Восстановление',
-                    }[c.weather.stage],
+            <div className="weather-hero">
+              <div className="weather-info">
+                <div className="weather-status-pill">
+                  <span>{L('Осталось гостей', 'Guests remaining')}: <b>{s.guests.length}</b></span>
+                  <span>
+                    {L('Причал', 'Pier')}:{' '}
+                    <b className={sim.operational('pier') ? 'status-ok' : 'status-bad'}>
+                      {sim.operational('pier')
+                        ? L('работает', 'operating')
+                        : L('нужен ремонт или строительство', 'repair or construction required')}
+                    </b>
+                  </span>
+                </div>
+                {c.weather ? (
+                  <div className="weather-alert-box">
+                    <h3>
+                      {t(
+                        { storm: 'Шторм', flood: 'Паводок', heat: 'Жара' }[
+                          c.weather.kind
+                        ],
+                      )}{' '}
+                      · {L('Фаза', 'Phase')}:{' '}
+                      {t(
+                        {
+                          forecast: 'Прогноз',
+                          active: 'Активная фаза',
+                          recovery: 'Восстановление',
+                        }[c.weather.stage],
+                      )}
+                    </h3>
+                    <p>
+                      {L('Сила', 'Severity')}: {c.weather.severity.toFixed(2)} ·{' '}
+                      {L('До начала / конца', 'Until start / end')}:{' '}
+                      {Math.max(
+                        0,
+                        (c.weather.start - s.tick) / DAY_TICKS,
+                      ).toFixed(1)}{' '}
+                      /{' '}
+                      {Math.max(
+                        0,
+                        (c.weather.end - s.tick) / DAY_TICKS,
+                      ).toFixed(1)}{' '}
+                      {L('дн.', 'days')}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="weather-calm">
+                    {L(
+                      'Штормовых предупреждений нет.',
+                      'No severe weather warnings.',
+                    )}
+                  </p>
+                )}
+                <div className="desk-actions">
+                  <button
+                    className="evacuate-btn"
+                    onClick={() => act(() => sim.evacuate())}
+                  >
+                    {L(
+                      'Закрыть парк и эвакуировать',
+                      'Close park and evacuate',
+                    )}
+                  </button>
+                  {s.mission === 7 && c.campaign.phase === 'prologue' && (
+                    <button
+                      disabled={!!c.weather || c.campaign.stormHandled}
+                      onClick={() => act(() => trainingForecast(sim))}
+                    >
+                      {L(
+                        'Запустить учебный прогноз',
+                        'Request training forecast',
+                      )}
+                    </button>
                   )}
-                </h3>
+                </div>
                 <p>
-                  {L('Сила', 'Severity')}: {c.weather.severity.toFixed(2)} ·{' '}
-                  {L('До начала / конца', 'Until start / end')}:{' '}
-                  {Math.max(
-                    0,
-                    (c.weather.start - s.tick) / DAY_TICKS,
-                  ).toFixed(1)}{' '}
-                  /{' '}
-                  {Math.max(
-                    0,
-                    (c.weather.end - s.tick) / DAY_TICKS,
-                  ).toFixed(1)}{' '}
-                  {L('дн.', 'days')}
-                </p>
-              </>
-            ) : (
-              <p>
-                {L(
-                  'Штормовых предупреждений нет.',
-                  'No severe weather warnings.',
-                )}
-              </p>
-            )}
-            <p>
-              {L(
-                'Дамба сдерживает воду в месте строительства. Разрыв оставляет проход. Насосу нужны свободный подход и энергия; он осушает область в радиусе шести клеток. Жару смягчают вода, сады и музей.',
-                'A seawall holds water at its own location; a gap remains a passage. A pump needs clear access and power; it drains the area within six cells. Water, gardens and museums soften heatwaves.',
-              )}
-            </p>
-            <div className="desk-actions">
-              <button onClick={() => act(() => sim.evacuate())}>
-                {L(
-                  'Закрыть парк и эвакуировать',
-                  'Close park and evacuate',
-                )}
-              </button>
-              {s.mission === 7 && c.campaign.phase === 'prologue' && (
-                <button
-                  disabled={!!c.weather || c.campaign.stormHandled}
-                  onClick={() => act(() => trainingForecast(sim))}
-                >
                   {L(
-                    'Запустить учебный прогноз',
-                    'Request training forecast',
+                    'Эвакуация прекращает прибытия и направляет гостей к причалу. Она защищает людей; здания защищают дамбы и насосы. Приём возобновится днём после отступления воды и восстановления причала.',
+                    'Evacuation stops arrivals and directs guests to the pier. It protects people; seawalls and pumps protect buildings. Daytime admissions resume when the water recedes and the pier is operational.',
                   )}
-                </button>
-              )}
+                </p>
+                <p>
+                  {L(
+                    'Дамба сдерживает воду в месте строительства. Разрыв оставляет проход. Насосу нужны свободный подход и энергия; он осушает область в радиусе шести клеток. Жару смягчают вода, сады и музей.',
+                    'A seawall holds water at its own location; a gap remains a passage. A pump needs clear access and power; it drains the area within six cells. Water, gardens and museums soften heatwaves.',
+                  )}
+                </p>
+              </div>
+              <ChallengeArt
+                className="weather-illustration"
+                sheet="newspaper-illustrations-v1.png"
+                index={2}
+              />
             </div>
             <h3>{L('Повреждённые объекты', 'Damaged facilities')}</h3>
             {s.buildings
@@ -757,9 +825,9 @@ export function ChallengeDesk({
             </label>
             <div className="god-cards">
               {(['cthulhu', 'moloch', 'dagon'] as const).map(
-                (god, index) => (
+                (god) => (
                   <section key={god}>
-                    <ChallengeArt sheet="deities-v1.png" index={index} />
+                    <BuildingArt kind="statue" god={god} className="deity-card-art" />
                     <h3>
                       {L(
                         {
@@ -896,6 +964,7 @@ export function ChallengeDesk({
             </div>
           </div>
         )}
+        </div>
       </DialogContent>
     </Dialog>
   );

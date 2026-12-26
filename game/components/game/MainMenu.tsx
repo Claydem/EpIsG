@@ -58,7 +58,8 @@ export function MainMenu({
       <div className="menu-content">
         <header className="menu-title">
           <span className="menu-seal" aria-hidden="true">
-            II
+            {/* eslint-disable-next-line nextjs/no-img-element -- Local Cycles-baked UI crest. */}
+            <img src="/art/ui/crest-menu.png" alt="" />
           </span>
           <h1>
             <span>IMMACULATE</span>ISLAND
@@ -74,14 +75,14 @@ export function MainMenu({
         {page === 'home' && (
           <div className="menu-actions">
             <button
-              className="menu-choice"
+              className={`menu-choice ${current ? 'menu-primary' : ''}`}
               disabled={!ready || busy || !current}
               onClick={onLoad}
             >
               Продолжить
             </button>
             <button
-              className="menu-choice"
+              className={`menu-choice ${!current ? 'menu-primary' : ''}`}
               disabled={!ready || busy}
               onClick={() => setPage('new')}
             >

@@ -64,79 +64,83 @@ void main(){
   vec2 p=vWorld.xz;
   float coast=length(p)-island(p);
   vec2 coastUV=(p-coastWindow.xy)/coastWindow.z+.5;
-  if(coastWindow.w>.5 && all(greaterThan(coastUV,vec2(.01))) && all(lessThan(coastUV,vec2(.99))))coast=(.5-texture2D(coastline,coastUV).r)*44.0;
+  if(coastWindow.w>.5 && all(greaterThan(coastUV,vec2(.01))) && all(lessThan(coastUV,vec2(.99))))coast=(.5-texture2D(coastline,coastUV).r)*16.0;
   float dist=length(eye.xz-p);
-  float detailFade=1.0/(1.0+dist*0.011);
-  float shallow=1.0-smoothstep(0.0,6.8,coast);
-  float midDepth=smoothstep(0.4,10.5,coast);
-  float deep=smoothstep(4.5,28.0,coast);
+  float detailFade=1.0/(1.0+dist*0.0095);
+  float shallow=1.0-smoothstep(0.0,7.2,coast);
+  float midDepth=smoothstep(0.35,9.5,coast);
+  float deep=smoothstep(4.2,24.0,coast);
   float wind=1.0+storm*0.95;
 
-  // Four non-orthogonal organic swells (zero axis-aligned grid artifacts)
-  float ph1=dot(p,vec2(.34,.19))-time*0.92;
-  float ph2=dot(p,vec2(-.21,.41))-time*1.18;
-  float ph3=dot(p,vec2(.52,-.37))+time*0.84;
-  float ph4=dot(p,vec2(-.63,-.29))-time*1.45;
+  // Four non-orthogonal organic Mediterranean swells (zero axis-aligned grid artifacts)
+  float ph1=dot(p,vec2(.36,.21))-time*0.95;
+  float ph2=dot(p,vec2(-.23,.43))-time*1.22;
+  float ph3=dot(p,vec2(.54,-.39))+time*0.86;
+  float ph4=dot(p,vec2(-.66,-.31))-time*1.48;
   float w1=sin(ph1), w2=sin(ph2), w3=sin(ph3), w4=sin(ph4);
   float swell=w1*.38+w2*.31+w3*.19+w4*.12;
 
-  // Organic domain-warped capillary ripples
-  vec2 q=p*.26+vec2(time*.11,-time*.07);
-  float rA=fbm(q+vec2(w1,w2)*.22);
-  float rB=fbm(q*1.9-vec2(time*.16,time*.12)+rA*.65);
+  // Crisp sunlit wind-driven wave ripples visible even at overview zoom
+  vec2 q=p*.29+vec2(time*.12,-time*.08);
+  float rA=fbm(q+vec2(w1,w2)*.24);
+  float rB=fbm(q*2.15-vec2(time*.17,time*.13)+rA*.65);
   vec2 grad=vec2(
-    cos(ph1)*.34*.032 - cos(ph2)*.21*.026 + cos(ph3)*.52*.016 - cos(ph4)*.63*.011 + (rA-.5)*.055*detailFade,
-    cos(ph1)*.19*.032 + cos(ph2)*.41*.026 - cos(ph3)*.37*.016 - cos(ph4)*.29*.011 + (rB-.5)*.055*detailFade
+    cos(ph1)*.36*.046 - cos(ph2)*.23*.038 + cos(ph3)*.54*.024 - cos(ph4)*.66*.016 + (rA-.5)*.082*detailFade,
+    cos(ph1)*.21*.046 + cos(ph2)*.43*.038 - cos(ph3)*.39*.024 - cos(ph4)*.31*.016 + (rB-.5)*.082*detailFade
   )*wind;
   vec3 normal=normalize(vec3(-grad.x,1.0,-grad.y));
   vec3 view=normalize(eye-vWorld);
   vec3 celest=daylight>.5 ? sunDirection : -sunDirection;
 
-  // Rich tropical depth palette: crystal aquamarine shallows -> turquoise reef -> sapphire deep
-  vec3 sandGlow=vec3(.24,.88,.80);
-  vec3 turquoise=vec3(.05,.58,.68);
-  vec3 cerulean=vec3(.025,.31,.50);
-  vec3 abyss=vec3(.012,.12,.25);
+  // Natural Mediterranean coastal water palette (replaces neon cyan halo with realistic turquoise-jade -> sapphire)
+  vec3 sandGlow=vec3(.20,.64,.62);
+  vec3 turquoise=vec3(.07,.44,.54);
+  vec3 cerulean=vec3(.042,.26,.43);
+  vec3 abyss=vec3(.024,.14,.28);
   vec3 water=mix(sandGlow,turquoise,midDepth);
-  water=mix(water,cerulean,smoothstep(3.5,16.0,coast));
+  water=mix(water,cerulean,smoothstep(3.2,13.5,coast));
   water=mix(water,abyss,deep);
 
-  // Subtle subsurface scattering glow on translucent wave crests
-  float sss=pow(max(0.0,dot(view,-celest+normal*.6)),3.0)*(.35+shallow*.65)*daylight;
-  water+=vec3(.07,.28,.26)*sss*(1.0-storm*.7);
-  water+=vec3(.014,.032,.038)*swell*detailFade;
+  // Translucent emerald-turquoise subsurface scattering on backlit coastal crests
+  float sss=pow(max(0.0,dot(view,-celest+normal*.65)),2.8)*(.32+shallow*.68)*daylight;
+  water+=vec3(.05,.24,.23)*sss*(1.0-storm*.7);
+  water+=vec3(.022,.042,.050)*swell*(0.45+0.55*detailFade);
 
-  // Organic refracted shallow-water caustics (no checkerboard grid, fades cleanly with distance)
+  // Subtle refracted sandy-bottom caustics inside shallow coves
   vec2 cUV=p*.38+vec2(rA,rB)*.85;
   float c1=abs(fbm(cUV+vec2(time*.14,-time*.09))-.5);
   float c2=abs(fbm(cUV*1.35-vec2(time*.10,time*.15)+c1*.5)-.5);
-  float caustic=pow(clamp(1.0-(c1+c2)*1.65,0.0,1.0),3.2);
-  water+=vec3(.22,.42,.36)*caustic*shallow*smoothstep(-0.2,1.6,coast)*detailFade*.55;
+  float caustic=pow(clamp(1.0-(c1+c2)*1.65,0.0,1.0),3.0);
+  water+=vec3(.20,.36,.32)*caustic*shallow*smoothstep(-0.1,1.8,coast)*detailFade*.48;
 
-  // Dual rhythmic shoreline surf waves + lacy organic whitewater foam
-  float coastNoise=fbm(p*.42+vec2(time*.08,time*.05));
-  float waveA=sin(coast*2.8-time*1.45+coastNoise*3.2);
-  float waveB=sin(coast*4.5-time*1.95-coastNoise*2.4+1.5);
-  float foamMask=smoothstep(.28,.76,fbm(p*1.15+vec2(time*.18,-time*.11)));
-  float surfBand=(smoothstep(.45,.92,waveA)*.75+smoothstep(.58,.95,waveB)*.45)*(1.0-smoothstep(.15,3.2,coast));
-  float shoreLip=smoothstep(.55,-.08,coast)*(.55+.45*foamMask);
-  float foam=clamp((surfBand*foamMask+shoreLip)*smoothstep(-.35,.22,coast),0.0,1.0);
-  // Subtle storm whitecaps on open sea swells
-  float whitecap=smoothstep(.58,.92,swell*.5+.5)*foamMask*storm*smoothstep(2.0,9.0,coast)*.45;
-  water=mix(water,vec3(.92,.97,.96),clamp(foam*.86+whitecap,0.0,1.0));
+  // Multi-layered lacy Mediterranean coastal surf & shoreline whitewater foam collar
+  float coastNoise=fbm(p*.44+vec2(time*.08,time*.05));
+  float waveA=sin(coast*2.4-time*1.35+coastNoise*3.4);
+  float waveB=sin(coast*4.2-time*1.85-coastNoise*2.6+1.4);
+  float foamMask=smoothstep(.24,.74,fbm(p*1.12+vec2(time*.16,-time*.10)));
+  float surfBand=(smoothstep(.38,.90,waveA)*.82+smoothstep(.52,.94,waveB)*.50)*(1.0-smoothstep(.20,3.8,coast));
+  float shoreLip=smoothstep(.92,-.08,coast)*(.62+.38*foamMask);
+  float foam=clamp((surfBand*foamMask+shoreLip)*smoothstep(-.32,.18,coast),0.0,1.0);
+  // Subtle wind whitecaps on open Mediterranean swells
+  float whitecap=smoothstep(.56,.90,swell*.5+.5)*foamMask*(0.16+storm*0.52)*smoothstep(2.4,9.5,coast);
+  water=mix(water,vec3(.92,.95,.93),clamp(foam*.88+whitecap,0.0,1.0));
 
-  // Day/night/storm tint & physically inspired Fresnel sky reflection
-  water*=mix(vec3(.13,.22,.39),vec3(1.0),daylight)*(1.0-storm*.24);
-  float fresnel=.03+.97*pow(1.0-max(dot(normal,view),0.0),4.6);
+  // Day/night/storm tint, drifting cumulus cloud shadows & physically inspired Fresnel sky reflection
+  vec2 cDrift=p*0.017+vec2(time*0.014,time*0.0085);
+  float cField=fbm(cDrift+vec2(fbm(cDrift*1.6)*0.55,-0.35));
+  float cMask=smoothstep(0.52-storm*0.16,0.80-storm*0.12,cField);
+  float cDim=mix(1.0,1.0-(0.18+storm*0.14)*daylight,cMask);
+  water*=mix(vec3(.13,.22,.39),vec3(1.0),daylight)*(1.0-storm*.24)*cDim;
+  float fresnel=.04+.96*pow(1.0-max(dot(normal,view),0.0),4.2);
   vec3 reflected=skyLight(reflect(-view,normal));
-  vec3 color=mix(water,reflected,clamp(fresnel*(.58+deep*.32),.03,.76));
+  vec3 color=mix(water,reflected,clamp(fresnel*(.54+deep*.34),.04,.74));
 
-  // Crisp sun / moon glitter path across wave facets
+  // Crisp Mediterranean sun / moon wave-ridge sparkle (softened under passing clouds)
   vec3 halfVec=normalize(celest+view);
-  float tightGlint=pow(max(dot(normal,halfVec),0.0),220.0);
-  float broadGlint=pow(max(dot(normal,halfVec),0.0),32.0);
-  vec3 glintColor=mix(vec3(.34,.48,.72),mix(vec3(1.,.91,.68),vec3(1.,.64,.36),twilight),daylight);
-  color+=glintColor*(tightGlint*.95+broadGlint*.16)*(1.0-storm*.82)*(1.0-foam*.6);
+  float tightGlint=pow(max(dot(normal,halfVec),0.0),160.0);
+  float broadGlint=pow(max(dot(normal,halfVec),0.0),28.0);
+  vec3 glintColor=mix(vec3(.34,.48,.72),mix(vec3(1.,.93,.74),vec3(1.,.64,.36),twilight),daylight);
+  color+=glintColor*(tightGlint*.92+broadGlint*.22)*(1.0-storm*.78)*(1.0-foam*.55)*(1.0-cMask*0.65);
 
   // Atmospheric horizon blend
   float haze=1.0-exp(-dist*.0017);
@@ -206,54 +210,114 @@ export function createBedrock(scene: Scene, profile: WorldProfile = 'legacy') {
       fragmentSource: `precision highp float;
 varying vec3 vWorld;
 uniform float time;
-uniform sampler2D cavern;
+uniform vec3 lightPos;
+uniform sampler2D floorAlbedo;
+uniform sampler2D floorNormal;
+uniform sampler2D floorRoughness;
+uniform sampler2D rockAlbedo;
 ${geography}
 float cavernFbm(vec2 p){
-  return noise(p)*.6 + noise(p*2.17+vec2(5.2,-3.1))*.28 + noise(p*4.5-vec2(1.9,4.7))*.12;
+  return noise(p)*.56 + noise(p*2.13+vec2(5.2,-3.1))*.28 + noise(p*4.4-vec2(1.9,4.7))*.16;
 }
 void main(){
   vec2 p=vWorld.xz;
   float edge=length(p)-island(p);
-  float usable=1.0-smoothstep(-1.0,.0,edge);
-  float grain=cavernFbm(p*.95)*.045+noise(p*3.1)*.025;
-  vec2 uv=p/(76.0*islandScale)+.5;
-  vec3 painted=texture2D(cavern,clamp(uv,0.0,1.0)).rgb;
-  float frame=1.0-smoothstep(34.0,40.0,max(abs(p.x),abs(p.y))/islandScale);
-  // Deep carved obsidian-slate cavern floor with subtle warm stone undertone
-  vec3 base=mix(vec3(.020,.017,.028),painted*.74,frame)+grain*.22;
-  // Thin organic mineral fissures with slow breathing amethyst/amber luminescence
-  float warp=cavernFbm(p*.16);
-  float crack=1.0-smoothstep(0.0,0.055,abs(cavernFbm(p*.26+vec2(warp*1.8,-warp*1.4))-.5));
-  float pulse=.65+.35*sin(time*1.35+p.x*.18-p.y*.14);
-  vec3 color=base+mix(vec3(.30,.14,.46),vec3(.48,.28,.16),smoothstep(.45,.75,warp))*crack*usable*pulse*.32;
-  // Crisp subtle stone architectural grid
-  vec2 g=abs(fract((p+1.0)/2.0)-.5);
-  float grid=smoothstep(.478,.496,max(g.x,g.y));
-  color+=vec3(.11,.09,.15)*grid*usable*.32;
-  // Carved cavern perimeter ledge glow
-  float rim=(1.0-smoothstep(.0,.35,abs(edge)))*.55;
-  color+=vec3(.24,.16,.34)*rim;
-  float vignette=1.0-smoothstep(18.0,52.0,length(p)/islandScale)*.62;
+  float usable=1.0-smoothstep(-1.1,0.15,edge);
+  float rimBand=smoothstep(-1.6,0.0,edge)*(1.0-smoothstep(0.1,2.4,edge));
+  float abyssMask=smoothstep(0.55,2.6,edge);
+
+  // Seamless world-space Cycles-baked basalt flagstone PBR sampling
+  vec2 tileUv=p/5.6;
+  vec2 macroUv=p/13.5+vec2(0.37,-0.21);
+  vec3 slabAlb=texture2D(floorAlbedo,tileUv).rgb;
+  vec3 rockAlb=texture2D(rockAlbedo,p/7.2).rgb;
+  vec3 nTex=texture2D(floorNormal,tileUv).xyz*2.0-1.0;
+  float roughSample=texture2D(floorRoughness,tileUv).r;
+
+  // Macro non-repeating dampness & obsidian tonal variation across the cavern
+  float macro=cavernFbm(p*0.095);
+  float puddle=smoothstep(0.58,0.82,cavernFbm(p*0.14+vec2(macro*1.6,-macro*1.2)));
+  vec3 stoneBase=mix(slabAlb*0.86,slabAlb*1.12,macro);
+  // Darken & gloss damp subterranean puddle patches
+  stoneBase*=mix(1.0,0.68,puddle*0.75);
+  float rough=mix(roughSample,0.16,puddle*0.82);
+
+  // Per-pixel tangent-space normal lighting driven by dynamic sanctuary lightPos
+  vec3 N=normalize(vec3(nTex.x*1.25,max(0.35,nTex.z),nTex.y*1.25));
+  vec3 toLight=lightPos-vec3(p.x,0.3,p.y);
+  float distL=length(toLight);
+  vec3 L=toLight/max(0.001,distL);
+  float atten=1.0/(1.0+distL*distL*0.00115);
+  float diff=max(0.0,dot(N,L));
+
+  // Soft Blinn-Phong specular glint on chiseled edges & damp subterranean puddles
+  vec3 V=normalize(vec3(0.0,0.86,-0.51));
+  vec3 H=normalize(L+V);
+  float shininess=mix(56.0,10.0,clamp(rough,0.0,1.0));
+  float spec=pow(max(0.0,dot(N,H)),shininess)*mix(0.42,0.06,clamp(rough,0.0,1.0));
+
+  vec3 ambientCol=vec3(0.19,0.16,0.26);
+  vec3 keyCol=vec3(0.84,0.72,1.00)*(0.78+0.22*sin(time*1.6));
+  vec3 warmBounce=vec3(0.46,0.26,0.18)*max(0.0,dot(N,normalize(vec3(-0.35,0.62,0.55))))*0.26;
+  vec3 litFloor=stoneBase*(ambientCol+keyCol*diff*atten*1.45+warmBounce)+keyCol*spec*atten;
+
+  // Subtle fractured basalt ledge rock around the cavern cliff perimeter
+  vec3 rimLit=rockAlb*(ambientCol*0.85+keyCol*atten*0.85);
+  vec3 floorCol=mix(rimLit,litFloor,usable);
+
+  // Subtle arcane mineral/amethyst veins pulsing softly deep inside stone joints
+  float warp=cavernFbm(p*0.17);
+  float fissure=1.0-smoothstep(0.0,0.042,abs(cavernFbm(p*0.28+vec2(warp*1.7,-warp*1.4))-0.5));
+  float mortarMask=smoothstep(0.42,0.18,dot(slabAlb,vec3(0.333)));
+  float pulse=0.62+0.38*sin(time*1.4+p.x*0.16-p.y*0.13);
+  vec3 veinCol=mix(vec3(0.42,0.16,0.72),vec3(0.18,0.54,0.68),smoothstep(0.42,0.72,warp));
+  floorCol+=veinCol*fissure*(0.45+0.55*mortarMask)*usable*pulse*0.36;
+
+  // Refined architectural stone placement grid lines inside usable area
+  vec2 g=abs(fract((p+1.0)/2.0)-0.5);
+  float grid=smoothstep(0.482,0.497,max(g.x,g.y));
+  floorCol+=vec3(0.11,0.09,0.16)*grid*usable*0.28;
+
+  // Carved cavern perimeter stone rim highlight
+  floorCol+=vec3(0.24,0.17,0.36)*rimBand*0.32;
+
+  // Deep shimmering abyssal subterranean water surrounding the outer cavern cliff rim
+  vec2 wp=p*0.24;
+  float w1=sin(dot(wp,vec2(1.4,0.9))-time*0.75);
+  float w2=sin(dot(wp,vec2(-0.9,1.6))+time*0.62);
+  float ripple=cavernFbm(wp*1.5+vec2(w1,w2)*0.22+vec2(time*0.08,-time*0.06));
+  float caustic=pow(clamp(ripple,0.0,1.0),2.6);
+  float shoreFoam=exp(-max(0.0,edge-0.4)*1.35)*(0.45+0.55*sin(edge*6.0-time*1.8+w1));
+  vec3 abyssCol=mix(vec3(0.022,0.036,0.064),vec3(0.055,0.125,0.185),caustic*0.92);
+  abyssCol+=vec3(0.16,0.38,0.54)*shoreFoam*0.62;
+  abyssCol+=vec3(0.22,0.14,0.38)*caustic*0.34*atten;
+
+  vec3 color=mix(floorCol,abyssCol,abyssMask);
+  // Preserve clear vision across the entire cavern while softly misting the outer abyss
+  float vignette=1.0-smoothstep(28.0,64.0,length(p)/islandScale)*0.62;
   gl_FragColor=vec4(color*vignette,1.0);
 }`,
     },
     {
       attributes: ['position'],
-      uniforms: ['islandScale', 'reclaimedCoast', 'world', 'worldViewProjection', 'time'],
-      samplers: ['cavern'],
+      uniforms: ['islandScale', 'reclaimedCoast', 'world', 'worldViewProjection', 'time', 'lightPos'],
+      samplers: ['floorAlbedo', 'floorNormal', 'floorRoughness', 'rockAlbedo'],
     },
   );
-  const texture = new Texture(
-    '/art/cavern-v1.png',
-    scene,
-    false,
-    true,
-    Texture.TRILINEAR_SAMPLINGMODE,
-  );
-  texture.wrapU = Texture.CLAMP_ADDRESSMODE;
-  texture.wrapV = Texture.CLAMP_ADDRESSMODE;
-  material.setTexture('cavern', texture);
+
+  const loadTile = (url: string) => {
+    const t = new Texture(url, scene, false, true, Texture.TRILINEAR_SAMPLINGMODE);
+    t.wrapU = Texture.WRAP_ADDRESSMODE;
+    t.wrapV = Texture.WRAP_ADDRESSMODE;
+    t.anisotropicFilteringLevel = 4;
+    return t;
+  };
+  material.setTexture('floorAlbedo', loadTile('/art/underground/cavern-floor-albedo.webp'));
+  material.setTexture('floorNormal', loadTile('/art/underground/cavern-floor-normal.webp'));
+  material.setTexture('floorRoughness', loadTile('/art/underground/cavern-floor-roughness.webp'));
+  material.setTexture('rockAlbedo', loadTile('/art/underground/cavern-rock-albedo.webp'));
   material.setFloat('time', 0);
+  material.setVector3('lightPos', new Vector3(0, 14, 0));
   material.setFloat('islandScale', baseScale(profile));
   material.setFloats('reclaimedCoast', Array.from({length:12},(_,i)=>(reclamationMask(profile)>>i)&1));
   const mesh = MeshBuilder.CreateGround(

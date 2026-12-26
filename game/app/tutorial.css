@@ -1,3 +1,9 @@
+/* ==========================================================================
+   IMMACULATE ISLAND — Patron Visual Novel Dialogue & Tutorial Guidance (Sheet 4)
+   Dark gunmetal-slate beveled stage framed in brushed tarnished brass, engraved
+   gold speaker plaque, parchment Foundation Letter & tactile command buttons.
+   ========================================================================== */
+
 .island-game [hidden] {
   display: none !important;
 }
@@ -24,83 +30,82 @@
   right: 6px;
   bottom: 6px;
   padding: 3px;
-  color: #e2dcca;
-  background: #172f32;
-  border-radius: 6px;
+  color: #e6d5ad;
+  background: #101a22;
+  border: 1px solid rgba(207, 181, 126, 0.42);
+  border-radius: 4px;
   box-sizing: content-box;
 }
+
 .island-game .tutorial-focus,
 .game-dialog .tutorial-focus {
   position: relative;
-  outline: 2px solid #f7d786;
+  outline: 2px solid #e6c67e;
   outline-offset: 4px;
   animation: tutorial-pulse 1.8s ease-in-out infinite;
 }
+
 .tutorial-hint {
   position: absolute;
   z-index: 24;
-  top: 105px;
+  top: 84px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(340px, 30vw);
-  padding: 12px 16px;
+  width: min(360px, 34vw);
+  padding: 11px 15px;
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 1px solid #e4c47d80;
-  border-radius: 10px;
-  background: #122d30ee;
-  color: #f3e8cf;
-  box-shadow: 0 6px 24px #03171933;
+  border: 1px solid #9f8756;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(20, 31, 39, 0.96), rgba(12, 20, 27, 0.96));
+  color: #f0e4c6;
+  box-shadow: 0 10px 28px rgba(2, 8, 14, 0.72), inset 0 1px 0 rgba(235, 215, 168, 0.2);
   pointer-events: none;
 }
+
 .tutorial-hint p {
   margin: 0;
   font-size: 12px;
-  line-height: 1.55;
+  line-height: 1.5;
 }
+
 .tutorial-step {
   display: grid;
   place-items: center;
-  flex: 0 0 29px;
-  height: 29px;
-  border: 1px solid #c6ac7380;
-  border-radius: 7px;
-  color: #f4d38c;
+  flex: 0 0 28px;
+  height: 28px;
+  border: 1px solid #cfb57e;
+  border-radius: 3px;
+  background: rgba(207, 181, 126, 0.14);
+  color: #f0d79a;
+  font-family: var(--font-geist-mono, Consolas, monospace);
   font-size: 11px;
+  font-weight: 700;
 }
+
 .replay-briefing {
   margin-top: 12px;
   font-size: 11px;
-  opacity: 0.8;
+  opacity: 0.85;
 }
-.airport-requirement {
-  margin: 12px 0 20px;
-  padding: 16px;
-  border: 1px solid #86b9bf44;
-  border-radius: 10px;
-  background: #26484d44;
-}
-.airport-requirement p {
-  font-size: 12px;
-  line-height: 1.6;
-  color: #abc8c5;
-  margin: 8px 0 12px;
-}
+
 .vip-card button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
 @keyframes tutorial-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 5px #efca7630;
+    box-shadow: 0 0 0 4px rgba(230, 198, 126, 0.28);
   }
   50% {
-    box-shadow: 0 0 0 9px #efca7607;
+    box-shadow: 0 0 0 9px rgba(230, 198, 126, 0.06);
   }
 }
 
+/* ---------- PATRON DIALOGUE VISUAL NOVEL STAGE ---------- */
 .mentor-stage[data-slot='dialog-content'] {
   width: min(1050px, calc(100vw - 40px));
   max-width: none;
@@ -115,51 +120,87 @@
   box-shadow: none;
   outline: none;
   --tw-ring-shadow: 0 0 #0000;
-  color: #eff3e9;
+  color: #eef3f5;
   isolation: isolate;
 }
+
 .mentor-stage::before {
   content: '';
   position: absolute;
-  inset: 3% 10% 0;
-  background: radial-gradient(ellipse at 35% 60%, #14392b88, transparent 68%);
+  inset: 3% 8% 0;
+  background: radial-gradient(ellipse at 35% 60%, rgba(28, 48, 62, 0.56), transparent 70%);
   z-index: -1;
   pointer-events: none;
 }
+
 .novel-scene-label {
   position: absolute;
-  top: 24px;
-  right: 28px;
-  padding: 8px 13px;
-  border: 1px solid #e4d8b144;
-  border-radius: 5px;
-  background: #0e252be6;
-  font-size: 10px;
-  letter-spacing: 0.19em;
-  color: #dfd7b4;
+  top: 22px;
+  right: 26px;
+  padding: 7px 14px;
+  border: 1px solid #9f8756;
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(19, 30, 39, 0.94), rgba(11, 18, 25, 0.96));
+  font-family: var(--font-geist-mono, Consolas, monospace);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #e6cc93;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.52);
 }
+
 .novel-portrait {
   position: relative;
   grid-row: 1;
-  left: 9%;
+  left: 8%;
   min-height: 0;
   height: 100%;
   width: 47%;
-  filter: drop-shadow(0 15px 25px #06161988);
+  filter: drop-shadow(0 18px 28px rgba(3, 10, 16, 0.85));
   pointer-events: none;
   transform-origin: bottom center;
 }
+
 .novel-foundation {
-  position:absolute;left:18%;bottom:205px;width:34%;height:53%;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
-  padding:28px;background:#ded7c3;color:#555243;border:1px solid #f3ead0;
-  box-shadow:6px 8px 0 #b7ad9877,0 18px 45px #05121499;
-  transform:rotate(-3deg);text-align:center;pointer-events:none;
+  position: absolute;
+  left: 17%;
+  bottom: 205px;
+  width: 34%;
+  height: 52%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 28px;
+  background: linear-gradient(180deg, #e8dbb9 0%, #d6c399 100%);
+  color: #3d3629;
+  border: 1px solid #9c865b;
+  box-shadow: 8px 10px 0 rgba(18, 28, 36, 0.65), 0 22px 48px rgba(2, 8, 14, 0.78);
+  transform: rotate(-2.5deg);
+  text-align: center;
+  pointer-events: none;
 }
-.novel-foundation svg{width:90px;height:90px;color:#76705a}
-.novel-foundation span{font:11px Georgia,serif;letter-spacing:.15em}
-.novel-foundation strong{font:12px monospace;border:2px solid #944f44;color:#944f44;padding:8px;transform:rotate(-5deg)}
-@media(max-width:650px){.novel-foundation{left:12%;width:56%;bottom:265px;height:35%;gap:10px;padding:14px}.novel-foundation svg{width:50px;height:50px}}
+
+.novel-foundation svg {
+  width: 86px;
+  height: 86px;
+  color: #6b5e46;
+}
+
+.novel-foundation span {
+  font: 700 11px ui-serif, Georgia, serif;
+  letter-spacing: 0.16em;
+}
+
+.novel-foundation strong {
+  font: 700 12px var(--font-geist-mono, Consolas, monospace);
+  border: 2px solid #8a332a;
+  color: #8a332a;
+  padding: 7px 11px;
+  transform: rotate(-4deg);
+}
+
 .novel-portrait img,
 .novel-portrait svg {
   display: block;
@@ -168,20 +209,25 @@
   object-fit: contain;
   object-position: center bottom;
 }
+
 .novel-portrait[data-mood='thinking'] {
   transform: rotate(-1deg);
 }
+
 .novel-portrait[data-mood='explaining'] {
   transform: translateX(5px);
 }
+
 .novel-ghost {
-  filter: drop-shadow(0 0 20px #b391eb99);
+  filter: drop-shadow(0 0 22px rgba(182, 148, 234, 0.65));
 }
+
 .novel-ghost img,
 .novel-ghost svg {
   opacity: 0.86;
   mask-image: linear-gradient(#000 0%, #000 53%, #0009 70%, transparent 91%);
 }
+
 .novel-ghost::after {
   content: '';
   position: absolute;
@@ -190,137 +236,205 @@
   bottom: 0;
   height: 35%;
   border-radius: 35% 55% 80% 30%;
-  background: radial-gradient(
-    ellipse at 50% 10%,
-    #d1b9e888,
-    #9572c033 45%,
-    transparent 75%
-  );
+  background: radial-gradient(ellipse at 50% 10%, rgba(209, 185, 232, 0.55), rgba(149, 114, 192, 0.2) 45%, transparent 75%);
   filter: blur(8px);
   animation: ghost-tail 4s ease-in-out infinite;
   z-index: -1;
 }
+
 .novel-ghost-drawn {
-  filter: drop-shadow(0 0 14px #6cbec24d);
+  filter: drop-shadow(0 0 14px rgba(114, 194, 200, 0.35));
 }
+
 .novel-ghost-drawn img {
   opacity: 1;
   mask-image: none;
 }
+
 .novel-ghost-drawn::after {
   content: none;
 }
+
 @keyframes ghost-tail {
   50% {
     transform: translateY(8px) skewX(-5deg);
     opacity: 0.6;
   }
 }
+
+/* Sculpted 3D Cycles Brass & Gunmetal Visual Novel Dialogue Plate */
 .novel-textbox {
   position: relative;
   grid-row: 2;
   z-index: 3;
   margin: 0 2%;
-  padding: 28px 34px 22px;
-  border: 1px solid #cfbd8688;
-  border-radius: 14px;
-  background: linear-gradient(130deg, #142f33fb, #0a1d23fc);
+  padding: 30px 36px 24px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 1px;
+  border-image: url('/art/ui/frame-modal-9slice.png') 68 / 24px / 2px stretch;
+  border-radius: 2px;
+  background-color: #0e171f;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(214, 180, 108, 0.12), transparent 55%),
+    linear-gradient(180deg, rgba(16, 26, 35, 0.82) 0%, rgba(10, 17, 23, 0.94) 100%),
+    url('/art/ui/slate-metal-tile.webp');
+  background-size: 100% 100%, 100% 100%, 256px 256px;
   box-shadow:
-    0 15px 70px #020e1877,
-    inset 0 1px #ffffff10;
+    0 24px 68px rgba(2, 6, 11, 0.9),
+    inset 0 0 36px rgba(0, 0, 0, 0.44);
 }
+
 .novel-speaker {
   position: absolute;
-  top: -18px;
-  left: 30px;
+  top: -21px;
+  left: 34px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 15px;
-  background: #dfc48c;
-  color: #1c3335;
-  border-radius: 6px;
-  font-size: 13px;
+  gap: 9px;
+  padding: 8px 18px;
+  background: transparent;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 1px;
+  border-image: url('/art/ui/btn-brass-9slice.png') 24 34 24 34 fill / 10px 15px stretch;
+  color: #0e1419;
+  border-radius: 2px;
+  font-family: var(--font-display);
+  font-size: 15px;
   font-weight: 700;
-  box-shadow: 0 4px 14px #0002;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgba(255, 245, 212, 0.45);
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6));
 }
+
+.novel-speaker .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1d2d38;
+}
+
 .novel-speaker small {
-  border-left: 1px solid #1c333533;
+  border-left: 1px solid rgba(16, 23, 29, 0.35);
   padding-left: 10px;
-  font-size: 10px;
-  font-weight: 400;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
 }
+
 .novel-title {
-  margin: 0 0 11px;
-  color: #f8eccd;
-  font:
-    500 22px/1.3 Georgia,
-    serif;
+  margin: 2px 0 10px;
+  color: #f0dbb0;
+  font: 700 25px/1.22 var(--font-display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
+
 .novel-line {
   min-height: 76px;
   max-height: 34dvh;
   overflow-y: auto;
   scrollbar-width: thin;
   margin: 0;
-  max-width: 850px;
-  color: #d8e4df;
-  font-size: 16px;
-  line-height: 1.7;
+  max-width: 860px;
+  color: #d7e3e9;
+  font-size: 15.5px;
+  line-height: 1.68;
 }
+
 .novel-controls {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  margin-top: 20px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(207, 181, 126, 0.22);
 }
+
 .novel-controls button {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   cursor: pointer;
   font: inherit;
-  transition: background 0.2s;
+  transition: filter 140ms ease, border-color 140ms ease, transform 80ms ease;
 }
+
 .novel-next {
-  background: #d8e8bd;
-  border: 1px solid #e6f1d3;
-  color: #18302c;
-  border-radius: 7px;
-  padding: 12px 19px;
-  font-weight: 650 !important;
+  background: transparent;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 1px;
+  border-image: url('/art/ui/btn-brass-9slice.png') 24 34 24 34 fill / 11px 16px stretch;
+  color: #0e1419;
+  border-radius: 2px;
+  padding: 10px 22px;
+  font-family: var(--font-display) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgba(255, 245, 212, 0.45);
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
 }
+
 .novel-next:hover {
-  background: #eaf4d4;
+  filter: brightness(1.1);
 }
+
+.novel-next:active {
+  transform: scale(0.96);
+}
+
 .novel-back {
-  padding: 10px 0;
-  background: none;
-  border: 0;
-  color: #afc5bd;
-  font-size: 12px !important;
+  padding: 9px 16px;
+  background: transparent;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 1px;
+  border-image: url('/art/ui/btn-slate-9slice.png') 24 34 24 34 fill / 10px 14px stretch;
+  border-radius: 2px;
+  color: #edd8a4;
+  font-family: var(--font-ui) !important;
+  font-size: 13px !important;
+  font-weight: 700;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
 }
+
+.novel-back:hover:not(:disabled) {
+  border-color: #cfb57e;
+  color: #fff4d6;
+}
+
 .novel-back:disabled {
-  opacity: 0.25;
+  opacity: 0.3;
   cursor: default;
 }
+
 .novel-pages {
   display: flex;
   gap: 7px;
+  align-items: center;
 }
+
 .novel-pages i {
   display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 100%;
-  background: #71877b;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: #485e6c;
+  transition: width 160ms ease, background 160ms ease;
 }
+
 .novel-pages i.active {
-  width: 20px;
-  border-radius: 5px;
+  width: 22px;
   background: #e2c98e;
 }
+
 .mentor-portrait .novel-portrait {
   position: relative;
   left: auto;
@@ -329,8 +443,9 @@
   height: 100%;
   transform: none;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 4px;
 }
+
 .mentor-portrait .novel-portrait img {
   width: 230%;
   height: 230%;
@@ -339,13 +454,15 @@
   object-position: center top;
   transform: translateY(-22%);
 }
+
 .mentor-portrait .novel-ghost-drawn img {
   transform: translateY(-3%);
 }
+
 @media (max-width: 1000px) {
   .tutorial-hint {
-    top: 92px;
-    width: 32vw;
+    top: 80px;
+    width: 36vw;
     padding: 8px 11px;
   }
   .tutorial-hint p {
@@ -359,20 +476,33 @@
     width: 60%;
   }
 }
+
 @media (max-width: 650px) {
   .mentor-stage[data-slot='dialog-content'] {
     width: calc(100vw - 16px);
     height: calc(100dvh - 16px);
+  }
+  .novel-foundation {
+    left: 12%;
+    width: 56%;
+    bottom: 265px;
+    height: 35%;
+    gap: 10px;
+    padding: 14px;
+  }
+  .novel-foundation svg {
+    width: 50px;
+    height: 50px;
   }
   .novel-textbox {
     margin: 0;
     padding: 25px 18px 16px;
   }
   .novel-title {
-    font-size: 19px;
+    font-size: 17px;
   }
   .novel-line {
-    font-size: 13px;
+    font-size: 13.5px;
     line-height: 1.6;
     min-height: 100px;
   }
@@ -388,8 +518,8 @@
     height: 100%;
   }
   .novel-scene-label {
-    font-size: 8px;
-    right: 5px;
+    font-size: 8.5px;
+    right: 6px;
     top: 10px;
   }
   .novel-controls {
@@ -397,20 +527,21 @@
     margin-top: 14px;
   }
   .novel-next {
-    padding: 10px 12px;
+    padding: 9px 12px;
     font-size: 12px !important;
   }
   .tutorial-hint {
-    top: 80px;
-    left: 75px;
+    top: 78px;
+    left: 72px;
     transform: none;
-    width: calc(100vw - 95px);
+    width: calc(100vw - 90px);
     max-width: 350px;
   }
   .tutorial-hint p {
-    font-size: 10px;
+    font-size: 10.5px;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .tutorial-focus,
   .novel-ghost::after {

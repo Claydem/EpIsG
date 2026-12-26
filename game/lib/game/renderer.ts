@@ -8,6 +8,7 @@ import {
   DirectionalLight,
   Engine,
   HemisphericLight,
+  ImageProcessingConfiguration,
   GlowLayer,
   FxaaPostProcess,
   PointLight,
@@ -37,6 +38,10 @@ import {
   type Layer,
 } from './content';
 import { createOcean, createBedrock } from './environment';
+import {
+  IslandTerrainPlugin,
+  createMediterraneanRoadMaterial,
+} from './terrain-shader';
 import { VisitorModels } from './visitor-models';
 import { TransportModels } from './transport-models';
 import type { TransportState } from './transport';
@@ -48,18 +53,24 @@ import type { GameState, VIP } from './simulation';
 import { selectableEntity, visiblePickTarget } from './picking';
 
 import { worldSize, worldScale, isReclaimed, isTileWorld, originalWorld, type WorldProfile } from './world';
-import { createRoomFloor } from './expansion-visual';
 import { createIslandGround } from './terrain-geometry';
-import { roomContains, roomPortal, type DungeonState, type DungeonRoom } from './expansion';
+import { roomContains, type DungeonState, type DungeonRoom } from './expansion';
 import { daylightAt } from './daylight';
 import { ChallengeModels } from './challenge-models';
 import { configureOrbit, MapPointerGesture } from './camera-controls';
 import { NightLighting } from './night-lighting';
 import { animateMegaproject } from './megaproject-models';
+import { updateLiveBuildingRigs } from './building-animations';
+import { disposeBuildingShaderBank, updateBuildingShaders } from './building-shaders';
+import {
+  IslandLightingPipeline,
+  createIslandShadowGenerator,
+} from './lighting-pipeline';
 import { CollapseVisual } from './collapse-visual';
 import { createAtmosphere } from './atmosphere';
 import { terrainTint } from './terrain-palette';
 import { NatureModels } from './nature-models';
+import { UndergroundModels } from './underground-models';
 import { AmbientEffects } from './ambient-effects';
 import { DEFAULT_GRAPHICS, normalizeGraphics, type GraphicsSettings } from './graphics';
 import { buildingDistrict, type DistrictId } from './districts';
@@ -76,7 +87,6 @@ export class IslandRenderer {
   private reclaimHover='';
   onReclaim?: (x:number,z:number)=>void;
   canReclaim?: (x:number,z:number)=>boolean;
-  private roomMeshes: Mesh[]=[];
   private activeRoom?: DungeonRoom;
   private roomKey='';
   private intactTerrain: number[] | null=null;
@@ -106,27 +116,17 @@ export class IslandRenderer {
     this.activeRoom=room;
     if(this.roomKey===key)return;
     this.roomKey=key;
-    for(const m of this.roomMeshes)m.dispose();this.roomMeshes=[];
+    this.undergroundModels.clearChamber();
     if(this.layer==='underground' && room) {
       this.undergroundFloor.setEnabled(false);
-      for(const decor of this.undergroundDecor)decor.setEnabled(false);
+      this.undergroundModels.setMainCavernVisible(false);
       for(const marker of this.entryMarkers.values())marker.setEnabled(false);
-      this.roomMeshes.push(createRoomFloor(this.scene,room,this.profile,this.mat('#655970')));
+      this.undergroundModels.buildChamber(room,this.profile);
       const cx=this.world(room.x)+room.size-1,cz=this.world(room.z)+room.size-1;
-      const lines:Vector3[][]=[];
-      for(let i=0;i<=room.size;i++){
-        const v=-room.size+i*2;
-        lines.push([new Vector3(cx+v,.365,cz-room.size),new Vector3(cx+v,.365,cz+room.size)],[new Vector3(cx-room.size,.365,cz+v),new Vector3(cx+room.size,.365,cz+v)]);
-      }
-      const gridMesh=MeshBuilder.CreateLineSystem('chamber-grid',{lines},this.scene);gridMesh.color=Color3.FromHexString('#7d7188');gridMesh.isPickable=false;this.roomMeshes.push(gridMesh);
-      for(const [dx,dz,w,h] of [[-room.size,0,.5,room.size*2],[room.size,0,.5,room.size*2],[0,-room.size,room.size*2,.5],[0,room.size,room.size*2,.5]])
-        this.roomMeshes.push(this.box('chamber-wall',w,1.3,h,cx+dx,.9,cz+dz,'#292735'));
-      const [px,pz]=roomPortal(room);
-      this.roomMeshes.push(this.box('chamber-lift',1.8,.2,1.8,this.world(px),.6,this.world(pz),'#d4bddf'));
       this.camera.setTarget(new Vector3(cx,0,cz));this.camera.radius=55;
     } else if(this.layer==='underground') {
       this.undergroundFloor.setEnabled(true);
-      for(const decor of this.undergroundDecor)decor.setEnabled(true);
+      this.undergroundModels.setMainCavernVisible(true);
       const entry=buildings.find(b=>['entrance','sealedEntrance'].includes(b.kind));
       if(entry)this.focus(entry.x,entry.z-3);
     }
@@ -191,14 +191,19 @@ export class IslandRenderer {
   };
   terrain: Mesh;
   private terrainMat!: StandardMaterial;
+  private terrainPlugin?: IslandTerrainPlugin;
+  private roadRig?: { material: StandardMaterial; dispose: () => void };
   private terrainDetailTexture!: RawTexture;
   shadow: ShadowGenerator;
   gridLines: Mesh[] = [];
   nature: TransformNode[] = [];
   natureModels!: NatureModels;
+  undergroundModels!: UndergroundModels;
   ambient!: AmbientEffects;
   private currentDaylight = 1;
+  private currentDayPhase = 8 / 24;
   private currentStorm = 0;
+  private lighting?: IslandLightingPipeline;
   private animatedNodes = new Set<TransformNode>();
   undergroundFloor: Mesh;
   undergroundGrid: Mesh[] = [];
@@ -245,9 +250,11 @@ export class IslandRenderer {
     this.scene = new Scene(this.engine);
     this.scene.clearColor = new Color4(0.24, 0.62, 0.88, 1);
     this.scene.ambientColor = new Color3(0.35, 0.45, 0.45);
-    this.scene.imageProcessingConfiguration.toneMappingEnabled = false;
-    this.scene.imageProcessingConfiguration.contrast = 1.04;
-    this.scene.imageProcessingConfiguration.exposure = 1.14;
+    this.scene.imageProcessingConfiguration.toneMappingEnabled = true;
+    this.scene.imageProcessingConfiguration.toneMappingType =
+      ImageProcessingConfiguration.TONEMAPPING_ACES;
+    this.scene.imageProcessingConfiguration.contrast = 1.08;
+    this.scene.imageProcessingConfiguration.exposure = 1.24;
     this.camera = new ArcRotateCamera(
       'camera',
       -1.15,
@@ -256,11 +263,13 @@ export class IslandRenderer {
       new Vector3(0, 0, 0),
       this.scene,
     );
-    this.camera.lowerRadiusLimit = 24;
+    this.camera.lowerRadiusLimit = 5.5;
     this.camera.upperRadiusLimit = 125 * worldScale(this.profile);
-    this.camera.lowerBetaLimit = 0.3;
-    this.camera.upperBetaLimit = 1.32;
-    this.camera.wheelPrecision = 14;
+    this.camera.lowerBetaLimit = 0.18;
+    this.camera.upperBetaLimit = 1.44;
+    this.camera.minZ = 0.15;
+    this.camera.maxZ = 2200;
+    this.camera.wheelDeltaPercentage = 0.032;
     this.camera.panningSensibility = 90;
     configureOrbit(this.camera);
 
@@ -275,24 +284,20 @@ export class IslandRenderer {
       new Vector3(0, 1, 0),
       this.scene,
     ));
-    hemi.intensity = 1.05;
-    hemi.diffuse = Color3.FromHexString('#fffdf7');
-    hemi.groundColor = Color3.FromHexString('#62a096').toLinearSpace();
+    hemi.intensity = 1.12;
+    hemi.diffuse = Color3.FromHexString('#f5f8ff');
+    hemi.groundColor = Color3.FromHexString('#8b836c').toLinearSpace();
     const sun = (this.sun = new DirectionalLight(
       'sun',
-      new Vector3(-0.55, -1, 0.4),
+      new Vector3(-0.62, -0.86, 0.44),
       this.scene,
     ));
-    sun.position = new Vector3(35, 65, -35);
-    sun.intensity = 1.32;
-    sun.diffuse = Color3.FromHexString('#fff6e6');
-    sun.specular = Color3.FromHexString('#fffbee');
-    this.shadow = new ShadowGenerator(2048, sun);
-    this.shadow.useBlurExponentialShadowMap = true;
-    this.shadow.blurKernel = 16;
-    this.shadow.darkness = 0.46;
-    this.shadow.bias = .0005;
-    this.shadow.normalBias = .025;
+    sun.position = new Vector3(44, 62, -36);
+    sun.intensity = 1.48;
+    sun.diffuse = Color3.FromHexString('#fff1d8');
+    sun.specular = Color3.FromHexString('#fff7e6');
+    this.shadow = createIslandShadowGenerator(sun, this.engine);
+    this.lighting = new IslandLightingPipeline(this.scene, this.camera, this.engine);
     this.sky = createAtmosphere(this.scene);
     this.ocean = createOcean(this.scene, this.profile);
     this.surfaceMeshes.push(this.ocean.mesh);
@@ -323,6 +328,7 @@ export class IslandRenderer {
     this.challengeModels = new ChallengeModels(this.scene, this.shadow);
     this.initTerrainMaterial();
     this.natureModels = new NatureModels(this.scene, this.shadow);
+    this.undergroundModels = new UndergroundModels(this.scene, this.shadow);
     this.ambient = new AmbientEffects(this.scene, this.glow);
     this.refreshReclaimedGround();
     this.terrain = this.createTerrain();
@@ -417,11 +423,13 @@ export class IslandRenderer {
     mat.diffuseColor = Color3.White();
     mat.diffuseTexture = terrainSet.diffuse;
     mat.bumpTexture = terrainSet.bump;
-    mat.bumpTexture.level = 0.62;
-    mat.specularColor = new Color3(0.042, 0.042, 0.036);
-    mat.specularPower = 38;
+    mat.bumpTexture.level = 0.52;
+    mat.specularColor = new Color3(0.055, 0.054, 0.046);
+    mat.specularPower = 34;
     mat.maxSimultaneousLights = 8;
+    this.terrainPlugin = new IslandTerrainPlugin(mat, this.scene);
     this.terrainMat = mat;
+    this.roadRig = createMediterraneanRoadMaterial(this.scene);
   }
   private surfaceSet(surface: MaterialSurface): SurfaceTextureSet {
     let set = this.surfaceTextures.get(surface);
@@ -500,15 +508,24 @@ export class IslandRenderer {
       this.engine.resize();
     }
     this.scene.shadowsEnabled = this.graphics.shadows !== 'off';
-    this.shadow.mapSize = this.graphics.shadows === 'high' ? 2048 : 1024;
-    this.shadow.useBlurExponentialShadowMap = this.graphics.shadows === 'high';
-    this.shadow.useExponentialShadowMap = this.graphics.shadows === 'medium';
-    if (this.graphics.antialiasing && !this.fxaa) this.fxaa = new FxaaPostProcess('island-edge-antialias', 1, this.camera);
-    if (!this.graphics.antialiasing && this.fxaa) { this.fxaa.dispose(this.camera); this.fxaa = undefined; }
+    if (this.lighting) {
+      this.lighting.applyGraphics(this.graphics, this.shadow);
+    }
+    if (!this.lighting?.handlesFxaa) {
+      this.shadow.mapSize = this.graphics.shadows === 'high' ? 2048 : 1024;
+      this.shadow.useBlurExponentialShadowMap = this.graphics.shadows === 'high';
+      this.shadow.useExponentialShadowMap = this.graphics.shadows === 'medium';
+      if (this.graphics.antialiasing && !this.fxaa) this.fxaa = new FxaaPostProcess('island-edge-antialias', 1, this.camera);
+      if (!this.graphics.antialiasing && this.fxaa) { this.fxaa.dispose(this.camera); this.fxaa = undefined; }
+    } else if (this.fxaa) {
+      this.fxaa.dispose(this.camera);
+      this.fxaa = undefined;
+    }
     this.glow.isEnabled = this.layer === 'underground' && this.graphics.glow;
     const ambientQuality = this.graphics.shadows === 'off' ? 'low' : this.graphics.shadows;
     this.ambient?.setQuality(ambientQuality);
     this.ambient?.setState(this.layer, this.currentDaylight, this.currentStorm);
+    this.lighting?.setState(this.layer, this.currentDaylight, this.currentStorm);
     this.lastFrame = performance.now();
   }
   setWorld(profile: WorldProfile) {
@@ -575,11 +592,13 @@ export class IslandRenderer {
   }
   syncDayNight(state: GameState) {
     if(this.layer==='surface')this.ocean.updateCoast(this.profile,this.camera.target.x,this.camera.target.z);
-    const { daylight, twilight, angle } = daylightAt(state.tick);
+    const { phase, daylight, twilight, angle } = daylightAt(state.tick);
     const surface = this.layer === 'surface';
     const storm = state.challenge.weather?.stage === 'active' && state.challenge.weather.kind !== 'heat';
+    this.currentDayPhase = phase;
     this.currentDaylight = daylight;
     this.currentStorm = storm ? 1 : 0;
+    this.lighting?.setState(this.layer, daylight, this.currentStorm);
     const weatherDim = storm ? .63 : 1;
     const celestial = new Vector3(-Math.cos(angle)*.85, Math.sin(angle), -.35).normalize();
     this.sky.mesh.setEnabled(surface);
@@ -595,15 +614,26 @@ export class IslandRenderer {
       this.scene.clearColor = new Color4(dusk.r*weatherDim,dusk.g*weatherDim,dusk.b*weatherDim,1);
       // Moonlit shadows retain enough fill to read paths and visitor silhouettes.
       const nightDim = 1 - (storm ? .18 : 0);
-      this.hemi.intensity = .66*(1-daylight)*nightDim + 1.05*daylight*weatherDim;
-      this.hemi.diffuse = Color3.Lerp(new Color3(.72,.81,1),new Color3(1,.98,.93),daylight);
-      this.sun.intensity = .50*(1-daylight)*nightDim + 1.32*daylight*weatherDim;
-      this.sun.diffuse = Color3.Lerp(new Color3(.68,.79,1),new Color3(1,.96,.88),daylight);
-      this.sun.diffuse = Color3.Lerp(this.sun.diffuse,new Color3(1,.5,.24),twilight);
+      this.hemi.intensity = .68*(1-daylight)*nightDim + 1.12*daylight*weatherDim;
+      this.hemi.diffuse = Color3.Lerp(new Color3(.72,.82,1),new Color3(.96,.97,1),daylight);
+      this.hemi.groundColor = Color3.Lerp(
+        new Color3(.16,.21,.28),
+        Color3.FromHexString('#8b836c').toLinearSpace(),
+        daylight,
+      );
+      this.sun.intensity = .52*(1-daylight)*nightDim + 1.48*daylight*weatherDim;
+      this.sun.diffuse = Color3.Lerp(new Color3(.68,.79,1),new Color3(1,.94,.84),daylight);
+      this.sun.diffuse = Color3.Lerp(this.sun.diffuse,new Color3(1,.52,.26),twilight);
       const source = daylight>.5 ? celestial : celestial.negate();
-      const direction = new Vector3(-source.x, -Math.max(.25,source.y), -source.z).normalize();
+      const direction = new Vector3(-source.x, -Math.max(.28,source.y * 0.88), -source.z).normalize();
       this.sun.direction.copyFrom(direction);
       this.sun.position.copyFrom(direction.scale(-85));
+      // Subtle Mediterranean coastal aerial perspective (blends distant sea & cliffs gently)
+      this.scene.fogMode = Scene.FOGMODE_EXP2;
+      this.scene.fogDensity = storm ? 0.0024 : 0.00082;
+      const fogDay = Color3.Lerp(new Color3(.05,.08,.15), new Color3(.56,.77,.86), daylight);
+      const fogTint = Color3.Lerp(fogDay, new Color3(.78,.46,.30), twilight * 0.65);
+      this.scene.fogColor = fogTint.scale(storm ? 0.72 : 1);
     }
     this.nightLighting.sync(state, surface, daylight);
   }
@@ -858,86 +888,7 @@ export class IslandRenderer {
   }
 
   makeUndergroundDecor() {
-    let s = 819;
-    const rnd = () => {
-      s = (s * 1664525 + 1013904223) >>> 0;
-      return s / 4294967296;
-    };
-    const root = new TransformNode('underground-cavern-ring', this.scene);
-    const stoneParts: Mesh[] = [];
-    const crystalParts: Mesh[] = [];
-    const basaltMat = this.mat('#1a1524');
-    const crystalMat = this.mat('#a855e8');
-    crystalMat.emissiveColor = Color3.FromHexString('#7c2fc4').scale(0.62);
-
-    for (let i = 0; i < 44; i++) {
-      const a = (i / 44) * Math.PI * 2 + (rnd() - 0.5) * 0.14;
-      const r = this.islandRadius(a) * (0.86 + rnd() * 0.12);
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-
-      // Craggy multi-spire basalt outcrop
-      const h = 2.6 + rnd() * 3.8;
-      const main = MeshBuilder.CreateCylinder(
-        'stalagmite-main',
-        { diameterBottom: 1.05 + rnd() * 0.85, diameterTop: 0.12, height: h, tessellation: 6 },
-        this.scene,
-      );
-      main.position.set(x, 0.28 + h * 0.48, z);
-      main.rotation.set((rnd() - 0.5) * 0.24, rnd() * Math.PI, (rnd() - 0.5) * 0.24);
-      main.material = basaltMat;
-      stoneParts.push(main);
-
-      const shoulderH = h * (0.45 + rnd() * 0.25);
-      const shoulder = MeshBuilder.CreateCylinder(
-        'stalagmite-shoulder',
-        { diameterBottom: 0.85 + rnd() * 0.4, diameterTop: 0.15, height: shoulderH, tessellation: 5 },
-        this.scene,
-      );
-      const oa = a + 1.2 + rnd() * 1.4;
-      shoulder.position.set(x + Math.cos(oa) * 0.52, 0.28 + shoulderH * 0.45, z + Math.sin(oa) * 0.52);
-      shoulder.rotation.set((rnd() - 0.5) * 0.32, rnd() * Math.PI, (rnd() - 0.5) * 0.32);
-      shoulder.material = basaltMat;
-      stoneParts.push(shoulder);
-
-      // Faceted multi-shard amethyst crystal clusters on ~52% of outcrops
-      if (rnd() > 0.48) {
-        const shards = 2 + (i % 2);
-        for (let k = 0; k < shards; k++) {
-          const ch = (k === 0 ? 1.35 : 0.78) + rnd() * 0.65;
-          const ca = a + Math.PI + (k - 0.5) * 0.9;
-          const shard = MeshBuilder.CreateCylinder(
-            'void-crystal',
-            { diameterBottom: k === 0 ? 0.34 : 0.22, diameterTop: 0, height: ch, tessellation: 5 },
-            this.scene,
-          );
-          shard.position.set(
-            x + Math.cos(ca) * (0.38 + k * 0.14),
-            0.35 + ch * 0.42,
-            z + Math.sin(ca) * (0.38 + k * 0.14),
-          );
-          shard.rotation.set(Math.sin(ca) * (0.28 + rnd() * 0.25), ca, -Math.cos(ca) * (0.28 + rnd() * 0.25));
-          shard.material = crystalMat;
-          crystalParts.push(shard);
-        }
-      }
-    }
-
-    const basalt = Mesh.MergeMeshes(stoneParts, true, true);
-    if (basalt) {
-      basalt.name = 'underground-basalt-ring';
-      basalt.parent = root;
-      basalt.isPickable = false;
-    }
-    const crystals = Mesh.MergeMeshes(crystalParts, true, true);
-    if (crystals) {
-      crystals.name = 'underground-crystals-ring';
-      crystals.parent = root;
-      crystals.isPickable = false;
-      this.glow.addIncludedOnlyMesh(crystals);
-    }
-    root.setEnabled(false);
-    this.undergroundDecor.push(root);
+    this.undergroundModels.rebuildPerimeter(this.profile);
   }
 
   makeGrid() {
@@ -992,48 +943,31 @@ export class IslandRenderer {
       root.rotation.y = 0;
       const tile = MeshBuilder.CreateGround(
         'path',
-        { width: 1.99, height: 1.99, subdivisions: 1, updatable: true },
+        { width: 2.02, height: 2.02, subdivisions: 2, updatable: true },
         this.scene,
       );
       tile.parent = root;
-      tile.material = this.mat('#e0d4ba');
+      tile.material = this.roadRig?.material ?? this.mat('#a89d85');
+      tile.receiveShadows = true;
       const pos = tile.getVerticesData('position')!;
-      for (let i = 0; i < pos.length; i += 3)
+      const uvs = tile.getVerticesData('uv')!;
+      for (let i = 0, ui = 0; i < pos.length; i += 3, ui += 2) {
+        const wx = root.position.x + pos[i];
+        const wz = root.position.z + pos[i + 2];
         pos[i + 1] =
-          0.11 +
+          0.055 +
           (b.layer === 'surface'
-            ? this.elevation(
-                root.position.x + pos[i],
-                root.position.z + pos[i + 2],
-              ) - root.position.y
+            ? this.elevation(wx, wz) - root.position.y
             : 0);
+        // Continuous world-space UVs so adjacent road tiles & intersections join seamlessly
+        uvs[ui] = wx / 4.2;
+        uvs[ui + 1] = wz / 4.2;
+      }
       tile.updateVerticesData('position', pos);
+      tile.updateVerticesData('uv', uvs);
       const normals: number[] = [];
       VertexData.ComputeNormals(pos, tile.getIndices()!, normals);
       tile.updateVerticesData('normal', normals);
-
-        this.box(
-          'path-border-l',
-          0.1,
-          0.08,
-          1.98,
-          -0.95,
-          0.12,
-          0,
-          '#c7b392',
-          root,
-        );
-        this.box(
-          'path-border-r',
-          0.1,
-          0.08,
-          1.98,
-          0.95,
-          0.12,
-          0,
-          '#c7b392',
-          root,
-        );
     } else {
       createBuildingModel(this, root, b.kind, span, b.level, b.kind === 'quarters' ? roomCapacity(b) : undefined);
       const distId = buildingDistrict(b.kind);
@@ -1196,6 +1130,10 @@ export class IslandRenderer {
       const root=this.roots.get(b.id);if(!root)continue;
       if(b.layer==='surface')root.position.y=this.elevation(root.position.x,root.position.z);
       root.setEnabled(b.layer===this.layer && this.roomVisible(b));
+      root.metadata = {
+        ...root.metadata,
+        operating: this.isOperating ? this.isOperating(b) : true,
+      };
     }
     this.natureModels.syncVisibility(
       this.layer === 'surface',
@@ -1217,31 +1155,7 @@ export class IslandRenderer {
     for (const b of entries) {
       let marker = this.entryMarkers.get(b.id);
       if (!marker) {
-        marker = new TransformNode(`entry-marker-${b.id}`, this.scene);
-        this.box(
-          'entry-pad',
-          1.85,
-          0.12,
-          1.85,
-          0,
-          0.4,
-          0,
-          '#c3addf',
-          marker,
-        );
-        for (let i = 0; i < 4; i++)
-          this.box(
-            'entry-stair',
-            1.4,
-            0.13 + i * 0.12,
-            0.3,
-            0,
-            0.53 + i * 0.06,
-            -0.55 + i * 0.32,
-            '#706381',
-            marker,
-          );
-        for (const mesh of marker.getChildMeshes()) mesh.isPickable = false;
+        marker = this.undergroundModels.createEntryMarker(b.id);
         this.entryMarkers.set(b.id, marker);
       }
       marker.position.set(this.world(b.x), 0, this.world(b.z));
@@ -1299,50 +1213,60 @@ export class IslandRenderer {
     }
     this.layer = layer;
     this.roomKey='';
-    for(const mesh of this.roomMeshes)mesh.setEnabled(layer==='underground');
+    this.undergroundModels.setChamberVisible(layer==='underground');
     this.nightLighting.setVisible(layer === 'surface');
     const surface = layer === 'surface';
     this.sky.mesh.setEnabled(surface);
     this.glow.isEnabled = !surface && this.graphics.glow;
     if (surface) {
-      this.scene.fogMode = Scene.FOGMODE_NONE;
+      this.scene.fogMode = Scene.FOGMODE_EXP2;
+      this.scene.fogDensity = 0.00082;
+      this.scene.fogColor = Color3.FromHexString('#8fc4d9');
     } else {
       this.scene.fogMode = Scene.FOGMODE_EXP2;
-      this.scene.fogDensity = 0.0095;
-      this.scene.fogColor = Color3.FromHexString('#0b0714');
+      this.scene.fogDensity = 0.0068;
+      this.scene.fogColor = Color3.FromHexString('#080511');
     }
     this.camera.mode = surface
       ? Camera.PERSPECTIVE_CAMERA
       : Camera.ORTHOGRAPHIC_CAMERA;
-    this.camera.lowerBetaLimit = surface ? 0.3 : 0.65;
-    this.camera.upperBetaLimit = surface ? 1.32 : 1.3;
-    this.hemi.intensity = surface ? 1.05 : 0.72;
+    this.camera.lowerRadiusLimit = surface ? 5.5 : 8;
+    this.camera.lowerBetaLimit = surface ? 0.18 : 0.45;
+    this.camera.upperBetaLimit = surface ? 1.44 : 1.38;
+    this.hemi.intensity = surface ? 1.12 : 0.84;
     this.hemi.diffuse = surface
-      ? Color3.FromHexString('#fffdf7')
-      : Color3.FromHexString('#c4b2dc');
+      ? Color3.FromHexString('#f5f8ff')
+      : Color3.FromHexString('#d2c2ec');
     this.hemi.groundColor = surface
-      ? Color3.FromHexString('#62a096').toLinearSpace()
-      : Color3.FromHexString('#1e172c').toLinearSpace();
-    this.sun.intensity = surface ? 1.32 : 0;
-    this.underLight.intensity = surface ? 0 : 2.7;
-    this.underLight.diffuse = Color3.FromHexString('#c098f0');
+      ? Color3.FromHexString('#8b836c').toLinearSpace()
+      : Color3.FromHexString('#1a1428').toLinearSpace();
+    this.sun.intensity = surface ? 1.48 : 0;
+    this.underLight.intensity = surface ? 0 : 2.95;
+    this.underLight.diffuse = Color3.FromHexString('#d8bcff');
     this.scene.clearColor = surface
       ? new Color4(0.24, 0.62, 0.88, 1)
-      : new Color4(0.01, 0.008, 0.016, 1);
+      : new Color4(0.01, 0.008, 0.018, 1);
     this.terrain.setEnabled(surface);
     for(const mesh of this.reclaimedGround)mesh.setEnabled(surface);
     for (const mesh of this.surfaceMeshes) mesh.setEnabled(surface);
     this.undergroundFloor.setEnabled(!surface);
-    for (const decor of this.undergroundDecor) decor.setEnabled(!surface);
+    this.undergroundModels.setMainCavernVisible(!surface && !this.activeRoom);
     for (const b of buildings)
       this.roots.get(b.id)?.setEnabled(b.layer === layer);
     this.natureModels.setSurface(surface);
     this.ambient.setState(layer, this.currentDaylight, this.currentStorm);
+    this.lighting?.setState(layer, this.currentDaylight, this.currentStorm);
+    const shadowMap = this.shadow.getShadowMap();
+    if (shadowMap) shadowMap.refreshRate = surface ? 1 : 0;
     this.visitors.setSurface(surface);
     this.transport.setSurface(surface);
     this.sync(buildings);
     this.selection.setEnabled(false);
     this.setTool(null);
+    this.camera.panningSensibility =
+      this.camera.radius < 32
+        ? Math.round(90 * (32 / Math.max(5.5, this.camera.radius)))
+        : 90;
     this.updateProjection();
   }
   updateProjection() {
@@ -1546,8 +1470,28 @@ export class IslandRenderer {
     }
     const dt = Math.min(0.06, this.engine.getDeltaTime() / 1000);
     if (!this.paused) {
-      for (const root of this.roots.values())
+      this.terrainPlugin?.setAtmosphere(
+        this.time,
+        this.currentDaylight,
+        this.currentStorm,
+      );
+      updateBuildingShaders(
+        this.scene,
+        this.time,
+        this.currentDaylight,
+        this.currentStorm,
+        this.camera.position,
+      );
+      for (const root of this.roots.values()) {
+        if (!root.isEnabled()) continue;
         if (root.getChildren().some(n => n.name.startsWith('mega-'))) animateMegaproject(root, this.time);
+        updateLiveBuildingRigs(root, this.time, {
+          daylight: this.currentDaylight,
+          dayPhase: this.currentDayPhase,
+          storm: this.currentStorm,
+          operating: root.metadata?.operating !== false,
+        });
+      }
       for (const n of this.animatedNodes) {
         if (n.isDisposed()) { this.animatedNodes.delete(n); continue; }
         if (!n.isEnabled()) continue;
@@ -1586,13 +1530,19 @@ export class IslandRenderer {
     this.guideArrow.position.y =
       this.guideHeight + Math.sin(this.time * 3) * 0.25;
     if (this.layer === 'underground') {
-      if (this.undergroundFloor.material instanceof ShaderMaterial)
+      if (this.undergroundFloor.material instanceof ShaderMaterial) {
         this.undergroundFloor.material.setFloat('time', this.time);
+        this.undergroundFloor.material.setVector3('lightPos', this.underLight.position);
+      }
       this.underLight.intensity =
-        2.55 +
-        Math.sin(this.time * 2.5) * 0.14 +
-        Math.cos(this.time * 4.1) * 0.06;
+        2.85 +
+        Math.sin(this.time * 2.5) * 0.16 +
+        Math.cos(this.time * 4.1) * 0.07;
     }
+    this.camera.panningSensibility =
+      this.camera.radius < 32
+        ? Math.round(90 * (32 / Math.max(5.5, this.camera.radius)))
+        : 90;
     this.updateProjection();
   }
 
@@ -1603,17 +1553,22 @@ export class IslandRenderer {
     this.finishCollapse();
     this.orderModels?.dispose();
     this.natureModels.dispose();
+    this.undergroundModels.dispose();
     this.ambient.dispose();
     for (const set of this.surfaceTextures.values()) {
       set.diffuse.dispose();
       set.bump.dispose();
     }
     this.surfaceTextures.clear();
+    this.terrainPlugin?.dispose();
+    this.roadRig?.dispose();
     this.terrainMat.dispose();
     this.visitors.dispose();
     this.transport.dispose();
     this.resize?.disconnect();
     this.removeCanvasListeners();
+    this.lighting?.dispose();
+    disposeBuildingShaderBank(this.scene);
     this.ocean.dispose();
     this.scene.dispose();
     this.engine.dispose();

@@ -1,19 +1,49 @@
-type RGB = [number,number,number];
-const smooth=(a:number,b:number,x:number)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
-const mix=(a:RGB,b:RGB,t:number):RGB=>a.map((v,i)=>v+(b[i]-v)*t) as RGB;
-const hash=(x:number,z:number)=>{const n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n);};
-const noise=(x:number,z:number)=>{const ix=Math.floor(x),iz=Math.floor(z),u=smooth(0,1,x-ix),v=smooth(0,1,z-iz);return (hash(ix,iz)*(1-u)+hash(ix+1,iz)*u)*(1-v)+(hash(ix,iz+1)*(1-u)+hash(ix+1,iz+1)*u)*v;};
+type RGB = [number, number, number];
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const mix = (a: RGB, b: RGB, t: number): RGB =>
+  a.map((v, i) => v + (b[i] - v) * t) as RGB;
+const hash = (x: number, z: number) => {
+  const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+const noise = (x: number, z: number) => {
+  const ix = Math.floor(x),
+    iz = Math.floor(z),
+    u = smooth(0, 1, x - ix),
+    v = smooth(0, 1, z - iz);
+  return (
+    (hash(ix, iz) * (1 - u) + hash(ix + 1, iz) * u) * (1 - v) +
+    (hash(ix, iz + 1) * (1 - u) + hash(ix + 1, iz + 1) * u) * v
+  );
+};
 
-/** World-space colour variation keeps the beach narrow as land is reclaimed. RGB is sRGB. */
-export function terrainTint(x:number,z:number,height:number,shoreDistance:number):RGB {
-  const broad=noise(x*.11,z*.11),mid=noise(x*.34+17.3,z*.34-9.1),detail=noise(x*.95,z*.95);
-  const meadow=mix([.24,.50,.27],[.50,.73,.33],broad*.65+mid*.25+detail*.1);
-  // Subtle warm sunlit patches on elevated gentle slopes
-  const grass=mix(meadow,[.58,.77,.37],smooth(.9,2.6,height)*mid*.38);
-  const cliff=mix([.55,.54,.46],[.70,.67,.57],broad*.6+detail*.4);
-  const stone=mix(grass,cliff,smooth(2.6,4.4,height)*.78);
-  // Sunlit Caribbean ivory-gold dry beach transitioning to wet golden sand near waterline
-  const sand=mix([.74,.62,.42],[.95,.89,.70],smooth(.15,1.8,shoreDistance)*(0.88+detail*.12));
-  // A cell is two world units wide: sand belongs to the outer row only.
-  return mix(sand,stone,smooth(1.15,2.05,shoreDistance));
+/**
+ * Natural Mediterranean coastal palette (olive-sage meadow, sun-warmed straw clearings,
+ * weathered limestone hill outcrops & warm ivory-ochre cove sand). RGB is sRGB.
+ */
+export function terrainTint(
+  x: number,
+  z: number,
+  height: number,
+  shoreDistance: number,
+): RGB {
+  const broad = noise(x * 0.095, z * 0.095),
+    mid = noise(x * 0.28 + 17.3, z * 0.28 - 9.1),
+    detail = noise(x * 0.85, z * 0.85);
+  // Natural Mediterranean olive-sage turf (replaces saturated cartoon lawn green)
+  const meadow = mix([0.27, 0.36, 0.18], [0.46, 0.53, 0.27], broad * 0.62 + mid * 0.26 + detail * 0.12);
+  // Warm sun-baked dry-grass clearings & subtle earthy uplands
+  const dryPatch = smooth(0.42, 0.78, mid * 0.65 + broad * 0.35);
+  const grass = mix(meadow, [0.56, 0.55, 0.33], dryPatch * 0.44 + smooth(0.9, 2.4, height) * 0.22);
+  // Weathered Mediterranean limestone rock ledges on higher ridges
+  const cliff = mix([0.53, 0.49, 0.41], [0.69, 0.64, 0.53], broad * 0.58 + detail * 0.42);
+  const stone = mix(grass, cliff, smooth(1.9, 3.6, height) * 0.82);
+  // Natural sunlit cove sand transitioning cleanly to damp shoreline sand
+  const sand = mix([0.62, 0.53, 0.38], [0.85, 0.77, 0.58], smooth(0.18, 1.7, shoreDistance) * (0.86 + detail * 0.14));
+  // Narrow natural beach rim (outer coastal row only, softened by organic noise)
+  const beachEdge = shoreDistance + (mid - 0.5) * 0.45;
+  return mix(sand, stone, smooth(1.05, 2.1, beachEdge));
 }

@@ -28,14 +28,14 @@ test('failed model downloads can be retried without destroying the placeholder o
  try{
   const scene=new Scene(engine), root=new TransformNode('building',scene);
   const placeholder=MeshBuilder.CreateBox('placeholder',{},scene);placeholder.parent=root;
-  let calls=0;
-  const loader=async()=>{if(++calls===1)throw Error('temporary network failure');
+  let calls=0, mainCalls=0;
+  const loader=async(url)=>{calls++;if(String(url).includes('pump-station')){mainCalls++;if(mainCalls===1)throw Error('temporary network failure');}
    const c=new AssetContainer(scene),mesh=MeshBuilder.CreateBox('model',{},scene);mesh.material=new StandardMaterial('model',scene);c.meshes.push(mesh);c.materials.push(mesh.material);c.removeAllFromScene();return c;
   };
   const models=new ChallengeModels(scene,{addShadowCaster(){}},loader);
   const building={kind:'pump',id:1,level:1};
   assert.equal(await models.attach(building,root,4),false);assert.equal(placeholder.isDisposed(),false);
-  assert.equal(await models.attach(building,root,4),true);assert.equal(calls,2);assert.equal(placeholder.isDisposed(),true);
+  assert.equal(await models.attach(building,root,4),true);assert.equal(mainCalls,2);assert.ok(calls>=2);assert.equal(placeholder.isDisposed(),true);
   assert.ok(root.getChildMeshes().some(m=>m.name==='challenge-part'));
   scene.dispose();
  }finally{console.error=original;engine.dispose();}
@@ -67,13 +67,17 @@ test('each installed deity has a distinct carved prototype and shares it across 
       const second = new TransformNode(god + '-copy',scene);
       assert.equal(await models.attach({id:1,kind:'statue',god},first,4),true);
       assert.equal(await models.attach({id:2,kind:'statue',god},second,4),true);
-      const pieces = first.getChildMeshes();
-      assert.deepEqual(second.getChildMeshes().map(m=>m.sourceMesh.uniqueId),pieces.map(m=>m.sourceMesh.uniqueId));
-      for (const finish of ['basalt','weathered-edge','recess']) {
-        const part = pieces.find(mesh => mesh.material?.name === god + '-' + finish);
-        assert.ok(part?.getTotalVertices() > 0, god + ' ' + finish);
-        assert.equal(part.material.diffuseTexture?.name,god + '-stone-grain');
-      }
+      const pieces = first.getChildMeshes().filter(m => m.name === 'challenge-part');
+      assert.equal(pieces.length, 1, god + ' single draw-call baked sculpture');
+      assert.deepEqual(second.getChildMeshes().filter(m => m.name === 'challenge-part').map(m=>m.sourceMesh.uniqueId),pieces.map(m=>m.sourceMesh.uniqueId));
+      assert.ok(first.getDescendants(false).some(n => n.name === `bldg-rig-deity-${god}`), god + ' live VFX rig attached');
+      const hero = pieces[0];
+      assert.ok(hero.getTotalVertices() > 10000, god + ' high-detail sculpted vertices');
+      assert.equal(hero.material?.name, `deity_${god}_baked_hero`);
+      assert.equal(hero.material.diffuseTexture?.name, `deity-${god}-albedo.webp`);
+      assert.equal(hero.material.bumpTexture?.name, `deity-${god}-normal.webp`);
+      assert.equal(hero.material.specularTexture?.name, `deity-${god}-spec.webp`);
+      assert.equal(hero.material.emissiveTexture?.name, `deity-${god}-emissive.webp`);
       assert.ok(pieces.every(mesh => mesh.isPickable && mesh.metadata.building === 1));
     }
     scene.dispose();

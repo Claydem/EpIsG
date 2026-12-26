@@ -1,9 +1,11 @@
 import {
   Color3,
+  LoadAssetContainerAsync,
   Mesh,
   MeshBuilder,
   StandardMaterial,
   TransformNode,
+  type AssetContainer,
   type Scene,
   type ShadowGenerator,
 } from './babylon.ts';
@@ -21,6 +23,7 @@ import {
 
 type Vehicle = {
   root: TransformNode;
+  hullGroup?: TransformNode;
   age: number;
   passengers: TransformNode[];
   rotor?: TransformNode;
@@ -36,12 +39,59 @@ export class TransportModels {
   private actors = new Map<number, Vehicle>();
   private ramps = new Map<number, TransformNode>();
   private materials = new Map<string, StandardMaterial>();
+  private yachtContainer: AssetContainer | null = null;
+  private yachtProto: Mesh | null = null;
+  private disposed = false;
   private surface = true;
   constructor(
     private scene: Scene,
     private shadows: ShadowGenerator,
     public profile: WorldProfile = 'legacy',
-  ) {}
+  ) {
+    if (typeof window !== 'undefined' && typeof fetch === 'function') {
+      void this.loadYachtPrototype();
+    }
+  }
+  async loadYachtPrototype(url = '/art/challenge/models/yacht-immaculate.babylon'): Promise<boolean> {
+    if (this.disposed || this.scene.isDisposed || this.yachtProto) return false;
+    try {
+      const container = await LoadAssetContainerAsync(url, this.scene);
+      if (this.disposed || this.scene.isDisposed) {
+        container.dispose();
+        return false;
+      }
+      container.addAllToScene();
+      const proto = container.meshes.find((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0) ?? null;
+      if (!proto) {
+        container.dispose();
+        return false;
+      }
+      proto.isVisible = false;
+      proto.isPickable = false;
+      proto.receiveShadows = true;
+      proto.setEnabled(true);
+      this.yachtContainer = container;
+      this.yachtProto = proto;
+      // Upgrade any already-active boats seamlessly to the baked Private Motor Yacht 'Immaculate I'
+      for (const [id, v] of this.actors) {
+        if (!v.boat || !v.hullGroup) continue;
+        for (const m of v.hullGroup.getChildMeshes()) this.shadows.removeShadowCaster(m);
+        v.hullGroup.dispose();
+        const hullGroup = new TransformNode(`yacht-hull-${id}`, this.scene);
+        hullGroup.parent = v.root;
+        const inst = proto.createInstance(`yacht-immaculate-${id}`);
+        inst.parent = hullGroup;
+        inst.isVisible = true;
+        inst.isPickable = false;
+        this.shadows.addShadowCaster(inst);
+        v.hullGroup = hullGroup;
+        v.pennant = undefined;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
   private mat(hex: string, alpha = 1) {
     const key = `${hex}:${alpha}`;
     let m = this.materials.get(key);
@@ -119,135 +169,72 @@ export class TransportModels {
   }
   private boat(id: number, site: Building): Vehicle {
     const root = new TransformNode(`passenger-launch-${id}`, this.scene);
-    this.ball(root, 'navy-hull', 2, 0.85, 5.3, 0, 0.25, 0, '#224861');
-    this.ball(root, 'cream-hull', 1.92, 0.64, 5.2, 0, 0.49, 0, '#eee6d4');
-    this.box(root, 'teak-deck', 1.6, 0.12, 4.1, 0, 0.65, -0.1, '#b98656');
-    this.box(
-      root,
-      'launch-cabin',
-      1.3,
-      0.75,
-      1.5,
-      0,
-      1.06,
-      0.65,
-      '#ece6d4',
-    );
-    this.box(root, 'windscreen', 1.13, 0.42, 0.04, 0, 1.2, 1.42, '#4d899a');
-    for (const side of [-1, 1]) {
-      this.box(
-        root,
-        'cabin-window',
-        0.04,
-        0.4,
-        1.05,
-        side * 0.66,
-        1.22,
-        0.65,
-        '#467b92',
-      );
-      this.box(
-        root,
-        'launch-rail',
-        0.045,
-        0.045,
-        3.4,
-        side * 0.78,
-        1.04,
-        -0.3,
-        '#e1d7bc',
-      );
-      for (const z of [-1.8, -0.6, 0.7])
-        this.box(
-          root,
-          'rail-post',
-          0.045,
-          0.4,
-          0.045,
-          side * 0.78,
-          0.84,
-          z,
-          '#e1d7bc',
-        );
-      const ring = MeshBuilder.CreateTorus(
-        'life-ring',
-        { diameter: 0.42, thickness: 0.12, tessellation: 12 },
-        this.scene,
-      );
-      this.part(ring, root, side * 0.97, 0.7, -0.3, '#da7253');
-      ring.rotation.z = Math.PI / 2;
+    const hullGroup = new TransformNode(`yacht-hull-${id}`, this.scene);
+    hullGroup.parent = root;
+    let pennant: Mesh | undefined;
+    if (this.yachtProto && !this.yachtProto.isDisposed()) {
+      const inst = this.yachtProto.createInstance(`yacht-immaculate-${id}`);
+      inst.parent = hullGroup;
+      inst.isVisible = true;
+      inst.isPickable = false;
+      this.shadows.addShadowCaster(inst);
+    } else {
+      this.ball(hullGroup, 'navy-hull', 2, 0.85, 5.3, 0, 0.25, 0, '#18344c');
+      this.ball(hullGroup, 'cream-hull', 1.92, 0.64, 5.2, 0, 0.49, 0, '#d6ceb8');
+      this.box(hullGroup, 'teak-deck', 1.6, 0.12, 4.1, 0, 0.65, -0.1, '#7c5334');
+      this.box(hullGroup, 'launch-cabin', 1.3, 0.75, 1.5, 0, 1.06, 0.65, '#dcd4c0');
+      this.box(hullGroup, 'windscreen', 1.13, 0.42, 0.04, 0, 1.2, 1.42, '#2d5868');
+      this.box(hullGroup, 'mast', 0.045, 0.7, 0.045, 0, 1.9, 0.2, '#c8c4b0');
+      pennant = this.box(hullGroup, 'pennant', 0.36, 0.24, 0.025, 0.15, 2.05, 0.2, '#b88a38');
     }
-    this.box(
-      root,
-      'blue-canopy',
-      1.56,
-      0.12,
-      1.8,
-      0,
-      1.52,
-      0.65,
-      '#397895',
-    );
-    this.box(root, 'mast', 0.045, 0.7, 0.045, 0, 1.9, 0.2, '#d6d7bd');
-    const pennant = this.box(
-      root,
-      'pennant',
-      0.36,
-      0.24,
-      0.025,
-      0.15,
-      2.05,
-      0.2,
-      '#e5b44f',
-    );
     const passengers: TransformNode[] = [];
     for (let i = 0; i < 8; i++) {
       const person = new TransformNode(`launch-passenger-${i}`, this.scene);
       person.parent = root;
       person.position.set(
-        i % 2 ? 0.39 : -0.39,
-        0.73,
-        -1.85 + Math.floor(i / 2) * 0.47,
+        i % 2 ? 0.36 : -0.36,
+        0.80,
+        -1.78 + Math.floor(i / 2) * 0.40,
       );
       this.ball(
         person,
         'seated-body',
-        0.3,
-        0.4,
-        0.25,
+        0.28,
+        0.38,
+        0.24,
         0,
         0.22,
         0,
-        ['#eb886d', '#228e89', '#e4dcca', '#b9445d'][i % 4],
+        ['#8e483c', '#235e5c', '#cfc6b0', '#703042'][i % 4],
       );
       this.ball(
         person,
         'adult-head',
+        0.21,
+        0.24,
         0.22,
-        0.25,
-        0.23,
         0,
-        0.49,
+        0.48,
         0,
-        '#d2a07b',
+        '#fae0cb',
       );
       this.ball(
         person,
         'hair',
-        0.24,
+        0.23,
         0.13,
-        0.24,
+        0.23,
         0,
-        0.58,
+        0.57,
         -0.015,
-        '#674635',
+        '#4c3326',
       );
       passengers.push(person);
     }
     // Dual angled V-shaped foam wake behind the stern
     const wake = new TransformNode('launch-wake-v', this.scene);
     wake.parent = root;
-    wake.position.set(0, -0.08, -2.5);
+    wake.position.set(0, -0.08, -2.55);
     const wakeMat = this.mat('#dff9f3', 0.28);
     wakeMat.disableLighting = true;
     wakeMat.emissiveColor = Color3.FromHexString('#cdeee8');
@@ -264,7 +251,7 @@ export class TransportModels {
     coreWake.position.set(0, -0.01, -2.0);
     coreWake.material = this.mat('#bfeae2', 0.16);
     coreWake.isPickable = false;
-    return { root, age: 0, passengers, pennant, wake, site };
+    return { root, hullGroup, age: 0, passengers, pennant, wake, site };
   }
   private plane(id: number, site: Building): Vehicle {
     const root = new TransformNode(`vip-aircraft-${id}`, this.scene);
@@ -407,61 +394,108 @@ export class TransportModels {
   private ramp(site: Building) {
     const center = buildingCenter(site, this.profile),
       dock = dockPosition(site, this.profile);
+    const dx = dock.x - center.x,
+      dz = dock.z - center.z,
+      totalLength = Math.hypot(dx, dz);
+    const edgeOffset = Math.min(1.85, Math.max(0, totalLength - 0.8)),
+      ux = totalLength > 1e-4 ? dx / totalLength : 0,
+      uz = totalLength > 1e-4 ? dz / totalLength : 1;
+    const startX = center.x + ux * edgeOffset,
+      startZ = center.z + uz * edgeOffset,
+      length = Math.max(0.8, totalLength - edgeOffset);
     const y = Math.max(
-      0.8,
-      elevation(center.x, center.z, this.profile) + 0.23,
+      0.72,
+      elevation(center.x, center.z, this.profile) + 0.12,
     );
     const root = new TransformNode(`pier-gangway-${site.id}`, this.scene);
-    root.position.set((center.x + dock.x) / 2, y, (center.z + dock.z) / 2);
-    root.rotation.y = Math.atan2(dock.x - center.x, dock.z - center.z);
-    const length = Math.hypot(dock.x - center.x, dock.z - center.z);
+    root.position.set((startX + dock.x) / 2, y, (startZ + dock.z) / 2);
+    root.rotation.y = Math.atan2(dx, dz);
+    // Moody dark-teak, weathered granite & forged-iron gangway matching Hero Pier v4.1
     this.box(
       root,
       'boarding-walkway',
-      1.15,
-      0.1,
+      1.18,
+      0.12,
       length,
       0,
       -0.05,
       0,
-      '#a97f52',
+      '#463324',
     );
-    for (let z = -length / 2; z <= length / 2; z += 0.5)
+    for (let z = -length / 2; z <= length / 2; z += 0.36)
       this.box(
         root,
         'gangway-plank',
-        1.17,
-        0.025,
-        0.035,
+        1.14,
+        0.024,
+        0.28,
         0,
-        0.01,
+        0.018,
         z,
-        '#d0aa76',
+        '#5a4330',
       );
     for (const side of [-1, 1]) {
       this.box(
         root,
-        'gangway-rope',
-        0.04,
-        0.04,
+        'gangway-kerb',
+        0.09,
+        0.08,
         length,
-        side * 0.55,
-        0.68,
+        side * 0.56,
+        0.05,
         0,
-        '#e0c58c',
+        '#696356',
       );
-      for (const z of [-length / 2, 0, length / 2])
+      this.box(
+        root,
+        'gangway-rope',
+        0.036,
+        0.036,
+        length,
+        side * 0.56,
+        0.66,
+        0,
+        '#6b5a42',
+      );
+      for (const z of [-length / 2, 0, length / 2]) {
         this.box(
           root,
           'gangway-pile',
-          0.09,
-          y + 0.8,
-          0.09,
-          side * 0.55,
-          0.35 - y / 2,
+          0.11,
+          y + 0.78,
+          0.11,
+          side * 0.56,
+          0.34 - y / 2,
           z,
-          '#876043',
+          '#2f251d',
         );
+        this.box(
+          root,
+          'gangway-cap',
+          0.13,
+          0.05,
+          0.13,
+          side * 0.56,
+          0.74,
+          z,
+          '#8e6f35',
+        );
+      }
+      // Subtle warm harbor bollard lantern at the seaward boarding tip
+      const lamp = this.ball(
+        root,
+        'gangway-lantern',
+        0.10,
+        0.13,
+        0.10,
+        side * 0.56,
+        0.84,
+        length / 2,
+        '#f4c266',
+      );
+      const lmat = this.mat('#f4c266');
+      lmat.emissiveColor = Color3.FromHexString('#e8a842');
+      lamp.material = lmat;
     }
     return root;
   }
@@ -569,10 +603,16 @@ export class TransportModels {
     root.dispose();
   }
   dispose() {
+    this.disposed = true;
     for (const a of this.actors.values()) this.remove(a.root);
     for (const r of this.ramps.values()) this.remove(r);
     this.actors.clear();
     this.ramps.clear();
+    if (this.yachtContainer) {
+      this.yachtContainer.dispose();
+      this.yachtContainer = null;
+      this.yachtProto = null;
+    }
     for (const m of this.materials.values()) m.dispose();
     this.materials.clear();
   }

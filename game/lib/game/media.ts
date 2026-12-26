@@ -8,6 +8,7 @@ import {
   type Copy,
 } from './challenge-types.ts';
 import { PUBLISHERS } from './media-content.ts';
+import { VIP_PROFILES, vipBonuses } from './order.ts';
 export function article(
   sim: Simulation,
   source: number,
@@ -132,7 +133,7 @@ export function closeDaily(sim: Simulation) {
     return;
   for (const p of c.publishers.filter((p) => p.owned)) {
     const def = PUBLISHERS[p.id],
-      cost = Math.round(def.upkeep * sim.settings.upkeep);
+      cost = Math.round(def.upkeep * sim.settings.upkeep * vipBonuses(s.vip).newsroomUpkeepMult);
     p.funded = s.cash >= cost;
     if (p.funded) {
       sim.pay(-cost, 'Содержание: ' + def.name.ru, 'operations');
@@ -198,10 +199,7 @@ export function closeDaily(sim: Simulation) {
       capacity: s.buildings.filter((b) => b.kind === 'statue').length * 9,
       vipNames: s.vip
         .filter((v) => v.status === 'member')
-        .map(
-          (v) =>
-            v.orderName ?? (v.id === 'chef' ? 'Марк Соль' : 'Лана Вейл'),
-        ),
+        .map((v) => v.orderName ?? VIP_PROFILES[v.id].name),
       sources: structuredClone(secret),
     },
   };
@@ -226,6 +224,6 @@ export function closeNightReport(sim: Simulation) {
   r.secret.spent+=d.secretSources.reduce((n,v)=>n+Math.max(0,-v.amount),0);
   r.secret.end=s.essence;r.secret.followers=s.order.followers.length;
   r.secret.capacity=s.buildings.filter(b=>b.kind==='statue').length*9;
-  r.secret.vipNames=s.vip.filter(v=>v.status==='member').map(v=>v.orderName??(v.id==='chef'?'Марк Соль':'Лана Вейл'));
+  r.secret.vipNames=s.vip.filter(v=>v.status==='member').map(v=>v.orderName??VIP_PROFILES[v.id].name);
   r.nightClosed=true;d.secretSources=[];d.essenceStart=s.essence;
 }

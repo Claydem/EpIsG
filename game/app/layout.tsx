@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import './hud.css';
 import './tutorial.css';
 import './menu.css';
 import './community.css';
+import './hud-modals.css';
 
 export const metadata: Metadata = {
   title: 'Остров безупречной репутации',

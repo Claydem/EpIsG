@@ -1,176 +1,440 @@
+/* ==========================================================================
+   IMMACULATE ISLAND — Order Community Panel (3D Cycles Brass & Gunmetal Craft)
+   Riveted brass 9-slice KPI plaques, recessed gunmetal wells, stamped brass
+   CTAs, Cormorant Garamond serif headings & PT Sans high-contrast Cyrillic UI.
+   ========================================================================== */
+
 .order-community {
   display: grid;
-  gap: 16px;
-  color: #e2ddd0;
+  gap: 14px;
+  color: #e5ecef;
+  font-family: var(--font-ui);
 }
+
 .order-intro,
 .order-community p {
-  line-height: 1.55;
-  color: #b9b9b8;
+  margin: 0;
+  line-height: 1.56;
+  font-size: 13.5px;
+  color: #bcccd4;
 }
+
+/* 4 Riveted 3D Brass KPI Plaques */
 .order-summary {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
+
 .order-summary > div {
-  border: 1px solid #565061;
-  padding: 12px;
-  border-radius: 6px;
-  background: #262330;
+  position: relative;
+  padding: 13px 12px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 1px;
+  border-image: url('/art/ui/frame-card-9slice.png') 36 / 13px / 1px stretch;
+  background: linear-gradient(180deg, rgba(16, 26, 35, 0.94) 0%, rgba(9, 15, 21, 0.98) 100%);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.56);
+  text-align: center;
 }
+
 .order-summary small {
   display: block;
-  color: #b9b2be;
-  font-size: 11px;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #d6b877;
 }
+
 .order-summary strong {
   display: block;
-  font:
-    600 22px Georgia,
-    serif;
-  margin-top: 6px;
+  margin-top: 5px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #f4e8cd;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.72);
 }
+
+/* Night Shift Command Well */
 .order-schedule {
-  background: #282733;
-  border-left: 3px solid #b7a577;
-  padding: 14px;
+  display: grid;
+  gap: 11px;
+  padding: 16px 18px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 1px;
+  border-image: url('/art/ui/frame-card-9slice.png') 36 / 14px / 1px stretch;
+  background: linear-gradient(180deg, rgba(15, 24, 33, 0.94), rgba(9, 15, 21, 0.98));
+  box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.58);
 }
+
+.order-schedule > strong {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #ecd296;
+}
+
 .order-schedule label {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
-  margin-top: 10px;
+  font-size: 13.5px;
+  color: #dbe5ea;
+  cursor: pointer;
 }
-.order-schedule input {
-  margin-top: 4px;
-  accent-color: #bead85;
+
+.order-schedule input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 2px;
+  border: 1px solid #a88a50;
+  background: #0a1218;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.72);
 }
+
+.order-schedule input[type='checkbox']:checked {
+  background: linear-gradient(180deg, #dfc384, #9f7e3f);
+  border-color: #f5dfa8;
+}
+
+.order-schedule input[type='checkbox']:checked::after {
+  content: '✓';
+  color: #10161c;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.order-schedule p b {
+  color: #d4bafb;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .order-warning {
-  color: #e9bb8e !important;
+  padding: 9px 12px;
+  border-radius: 2px;
+  border: 1px solid rgba(226, 177, 92, 0.45);
+  background: rgba(124, 72, 28, 0.25);
+  color: #f5cc84 !important;
 }
+
 .order-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
-.order-community button {
-  padding: 8px 12px;
-  border: 1px solid #665d6c;
-  border-radius: 4px;
-  background: #373340;
-  color: #eee7d7;
+
+/* Order Knowledge Research Well */
+.order-research {
+  padding: 15px 17px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 1px;
+  border-image: url('/art/ui/frame-card-9slice.png') 36 / 14px / 1px stretch;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(160, 124, 218, 0.1), transparent 56%),
+    linear-gradient(180deg, rgba(16, 19, 31, 0.94), rgba(10, 13, 21, 0.98));
+  box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.58);
+}
+
+.order-research summary {
   cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #ebd298;
+  margin-bottom: 6px;
 }
-.order-community button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.order-community button:hover:not(:disabled) {
-  background: #514757;
-}
-.order-community input:not([type='checkbox']),
-.order-community select {
-  padding: 8px;
-  border: 1px solid #746b7b;
-  border-radius: 4px;
-  background: #22202a;
-  color: #eee7d7;
-  min-width: 0;
-}
-.order-community button:focus-visible,
-.order-community input:focus-visible,
-.order-community select:focus-visible,
-.order-community summary:focus-visible {
-  outline: 2px solid #d9bc75;
-  outline-offset: 3px;
-}
+
 .order-studies {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 12px 0;
+  gap: 11px;
+  margin: 12px 0 9px;
 }
+
 .order-studies article {
-  padding: 12px;
-  border: 1px solid #514958;
+  padding: 14px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 1px;
+  border-image: url('/art/ui/frame-card-9slice.png') 36 / 12px / 1px stretch;
+  background: linear-gradient(180deg, rgba(20, 26, 38, 0.94), rgba(11, 15, 24, 0.98));
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.52);
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
+
+.order-studies article.study-active {
+  background: linear-gradient(180deg, rgba(35, 34, 28, 0.95), rgba(14, 18, 24, 0.98));
+  box-shadow: inset 0 0 18px rgba(207, 181, 126, 0.16);
+}
+
+.order-studies article.study-done {
+  background: linear-gradient(180deg, rgba(40, 28, 60, 0.92), rgba(18, 15, 30, 0.98));
+}
+
+.order-studies strong {
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  color: #f3e4c2;
+  letter-spacing: 0.03em;
+}
+
 .order-studies p {
   flex: 1;
-  margin: 0;
-  font-size: 12px;
+  font-size: 12.5px;
+  color: #b7c8d1;
 }
+
 .order-studies progress {
+  appearance: none;
+  -webkit-appearance: none;
   width: 100%;
-  height: 8px;
-  accent-color: #bda878;
+  height: 7px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #080e14;
+  border: 1px solid rgba(182, 148, 234, 0.36);
 }
-.order-research summary {
+
+.order-studies progress::-webkit-progress-bar {
+  background: #080e14;
+}
+
+.order-studies progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #8b62cc, #d8bc80);
+}
+
+.order-studies progress::-moz-progress-bar {
+  background: linear-gradient(90deg, #8b62cc, #d8bc80);
+}
+
+.order-studies small {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #d6b877;
+}
+
+/* Secondary Riveted Slate Buttons inside Order Community */
+.order-community button {
+  padding: 8px 15px;
+  background: transparent;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 1px;
+  border-image: url('/art/ui/btn-slate-9slice.png') 24 34 24 34 fill / 10px 14px stretch;
+  border-radius: 2px;
+  color: #eed8a4;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.78);
   cursor: pointer;
-  font-weight: 600;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+  transition: filter 130ms ease, color 130ms ease, transform 80ms ease;
 }
+
+.order-community button:hover:not(:disabled) {
+  filter: brightness(1.16);
+  color: #fff6da;
+}
+
+.order-community button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.order-community button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+/* Primary Stamped Antique-Brass CTAs inside Night Shift Strip */
+.order-community .order-actions button {
+  padding: 9px 18px;
+  border-image: url('/art/ui/btn-brass-9slice.png') 24 34 24 34 fill / 11px 16px stretch;
+  color: #0e1419;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgba(255, 245, 212, 0.45);
+}
+
+.order-community .order-actions button:hover:not(:disabled) {
+  color: #0e1419;
+  filter: brightness(1.1) drop-shadow(0 3px 9px rgba(210, 174, 96, 0.3));
+}
+
+/* Search & Follower Roster Cards */
 .order-search {
   display: grid;
-  gap: 6px;
+  gap: 5px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #cfb57e;
 }
+
+.order-community input:not([type='checkbox']),
+.order-community select {
+  padding: 8px 11px;
+  border: 1px solid #7c6842;
+  border-radius: 2px;
+  background-color: #0b141b;
+  color: #eef3f5;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  min-width: 0;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.56);
+}
+
 .order-person {
-  padding: 14px;
-  border: 1px solid #534c5c;
-  border-radius: 5px;
-  background: #292630;
+  padding: 15px 17px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 1px;
+  border-image: url('/art/ui/frame-card-9slice.png') 36 / 13px / 1px stretch;
+  background: linear-gradient(180deg, rgba(18, 28, 37, 0.95), rgba(10, 17, 23, 0.98));
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.55);
 }
+
 .order-person-selected {
-  border-color: #d4b874;
-  box-shadow: inset 3px 0 #d4b874;
+  box-shadow: inset 0 0 20px rgba(214, 180, 108, 0.18), 0 0 14px rgba(214, 180, 108, 0.2);
 }
+
 .order-person-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
 }
+
 .order-person-title > strong {
-  font-family: Georgia, serif;
-  font-size: 18px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: #f3e2bd;
 }
+
 .order-person-title > span {
-  font-size: 12px;
-  color: #bfb6c4;
-  flex: 1;
-  min-width: 160px;
+  padding: 3px 9px;
+  border-radius: 2px;
+  border: 1px solid rgba(182, 148, 234, 0.42);
+  background: rgba(98, 66, 148, 0.24);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #dcc7fc;
+  margin-right: auto;
 }
+
 .order-person-stats {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: center;
+  margin: 10px 0;
+  padding: 9px 12px;
+  border-radius: 2px;
+  background: rgba(8, 14, 19, 0.84);
+  border: 1px solid rgba(140, 122, 82, 0.28);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
   font-size: 12px;
-  margin: 12px 0;
 }
+
+.order-stat-meter {
+  display: grid;
+  gap: 4px;
+}
+
+.order-stat-meter b {
+  font-variant-numeric: tabular-nums;
+  color: #f0e3c4;
+}
+
+.order-meter-track {
+  height: 5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.order-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+}
+
+.order-meter-fill.loyalty {
+  background: linear-gradient(90deg, #875ec7, #d8bc80);
+}
+
+.order-meter-fill.fatigue {
+  background: linear-gradient(90deg, #6ad198, #e2b15c 65%, #e67c73);
+}
+
+.order-person-activity {
+  font-size: 12px;
+  color: #b4cbd6;
+  text-align: right;
+}
+
 .order-person > label {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  font-size: 12.5px;
+  color: #ccd9e0;
 }
+
 .order-person details {
-  margin-top: 12px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(207, 181, 126, 0.18);
 }
+
 .order-person details summary {
-  font-size: 12px;
+  font-size: 12.5px;
+  font-weight: 700;
   cursor: pointer;
-  color: #cdbd9c;
+  color: #dcc28c;
 }
+
 .order-person ul {
   list-style: disc;
-  padding-left: 20px;
-  font-size: 12px;
+  padding-left: 18px;
+  margin: 8px 0;
+  font-size: 12.5px;
+  color: #c2d1d9;
 }
+
 .order-person small {
   display: block;
-  color: #bbb4be;
+  font-size: 12px;
+  color: #93abb7;
 }
+
 .order-person form {
   display: flex;
   flex-wrap: wrap;
@@ -178,22 +442,41 @@
   gap: 8px;
   margin-top: 10px;
 }
+
 .order-pagination {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid rgba(207, 181, 126, 0.24);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #d6b877;
 }
+
 .order-community .text-button {
   border: 0;
+  border-image: none;
   background: transparent;
+  color: #d8bc80;
   text-decoration: underline;
+  padding: 4px 2px;
+  filter: none;
+  text-shadow: none;
 }
-@media (max-width: 700px) {
+
+@media (max-width: 540px) {
   .order-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .order-studies {
+  .order-studies,
+  .order-person-stats {
     grid-template-columns: 1fr;
+  }
+  .order-person-activity {
+    text-align: left;
   }
   .order-person form input {
     width: 100%;

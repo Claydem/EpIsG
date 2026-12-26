@@ -6,6 +6,7 @@ import {
   type Building,
 } from './content.ts';
 import type { WorldProfile } from './world.ts';
+import type { VIPId } from './order.ts';
 
 export const BOAT_LANDING = 12;
 export const BOAT_DEPARTURE = 20;
@@ -25,7 +26,7 @@ export interface BoatTrip {
 export interface FlightTrip {
   id: number;
   airportId: number;
-  vipId: 'singer' | 'chef';
+  vipId: VIPId;
   elapsed: number;
   landed: boolean;
   diverted: boolean;

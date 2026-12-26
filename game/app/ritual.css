@@ -1,74 +1,508 @@
-.ritual-wall{color:#d3b897;padding:18px;border:1px solid #716052;background:radial-gradient(ellipse at 45% 30%,#393833,#15191b 80%);box-shadow:inset 0 0 60px #0009;border-radius:3px}
-.ritual-definition{position:absolute;pointer-events:none}.ritual-actions{display:flex;gap:8px;flex-wrap:wrap}.ritual-scroll{overflow:auto;max-height:65vh}.ritual-scroll.zoomed .ritual-board{margin:16px 0}.ritual-tile.first-move{outline:2px solid #dfb77b;outline-offset:-2px;z-index:1}
-.ritual-status{display:block;margin:12px 0;font-size:13px;line-height:1.55}
-.ritual-wall header,.ritual-wall footer{display:flex;align-items:center;justify-content:space-between;gap:16px}.ritual-wall p{font-size:13px;line-height:1.55}.ritual-board{display:grid;width:min(100%,560px);aspect-ratio:1;margin:16px auto;position:relative;border:8px solid #232521;box-shadow:0 6px 25px #000b;background:#111413;gap:1px}.ritual-tile{position:relative;min-width:0;min-height:0;padding:0!important;border:0!important;overflow:hidden;background:repeating-linear-gradient(119deg,#343934 0px,#343934 7px,#3a3c35 9px,#30352f 11px)!important;box-shadow:inset 1px 1px #ffffff12,inset -2px -2px #0008;color:#d0b58c!important;cursor:pointer}.ritual-tile:not(:disabled):hover{filter:brightness(1.45)}.ritual-tile:focus-visible{outline:2px solid #f9d69f;z-index:1}.ritual-tile:disabled{opacity:1!important}.ritual-tile.empty{background:#0a0c0b!important;box-shadow:inset 0 0 15px #000}.ritual-turn,.ritual-crop{position:absolute;display:block;inset:0}.ritual-turn{transition:transform .18s ease}.engraving{width:100%;height:100%;display:block;filter:drop-shadow(1px 2px 1px #000)}.ritual-sketch{position:absolute;inset:0;background:#d0b998;color:#4c3b2c;padding:8px}.ritual-sketch .engraving{filter:none}.ritual-wall .primary{min-width:150px}
+/* ==========================================================================
+   IMMACULATE ISLAND — Secret Club, Night Practices & Ritual Puzzle (Sheet 1 Right)
+   Gunmetal-slate beveled frames + tarnished brass borders + practice-themed
+   accents (Ceremony gold, Shadow Portal emerald-teal, Mirror Maze amethyst)
+   + warm parchment Open Case dossiers & carved basalt Ritual Puzzle Wall.
+   ========================================================================== */
 
-/* The illustrations belong to each practice and follow it onto the puzzle wall. */
-[data-practice="ceremony"] { --practice-art: url('/art/practices/ceremony.webp'); --ink: #f1ca87; --vein: #675136; }
-[data-practice="portal"] { --practice-art: url('/art/practices/portal.webp'); --ink: #9be5d3; --vein: #385e58; }
-[data-practice="mirror"] { --practice-art: url('/art/practices/mirror.webp'); --ink: #e4c8ef; --vein: #584961; }
+[data-practice='ceremony'] {
+  --practice-art: url('/art/practices/ceremony.webp');
+  --ink: #ebd096;
+  --vein: #9f834e;
+}
+[data-practice='portal'] {
+  --practice-art: url('/art/practices/portal.webp');
+  --ink: #88e6d1;
+  --vein: #458077;
+}
+[data-practice='mirror'] {
+  --practice-art: url('/art/practices/mirror.webp');
+  --ink: #d5b4f7;
+  --vein: #7b5ba6;
+}
 
 .game-dialog[data-practice] {
-  color: #eee7dc;
-  background: linear-gradient(150deg,#292521,#19191c 52%,#141617) !important;
-  border: 1px solid var(--vein);
-  border-radius: 5px !important;
-}
-.game-dialog[data-practice] [data-slot="dialog-title"] { font-family: Georgia,serif; color: #f3e3c8; }
-.game-dialog[data-practice] .club-resources { gap: 0; border-block: 1px solid #b69a702e; }
-.game-dialog[data-practice] .club-resources > div { border: 0; background: transparent; padding: 7px 10px; }
-.game-dialog[data-practice] .club-resources svg { color: var(--ink); }
-.game-dialog[data-practice] :is(.adult-target,.statue-capacity,.night-program-note,.case-card) { background: #222224; border-color: #524939; }
-.game-dialog[data-practice] .primary { background: #e2ceaa; color: #251e19; border-color: #e2ceaa; }
-.game-dialog[data-practice] .secondary { color: #ebdfcc; background: #32302e; border-color: #686051; }
-.practice-selection .practice-tabs {
-  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: stretch;
-  width: 100%; height: auto !important; padding: 0; gap: 6px; background: transparent;
-}
-.practice-tabs [data-slot="tabs-trigger"] {
-  display: flex; flex-direction: column; align-items: stretch; justify-content: start;
-  min-width: 0; height: auto; gap: 0; padding: 0; overflow: hidden;
-  white-space: normal; text-align: left; border: 1px solid #575148; border-radius: 3px; background: #202020;
-}
-.practice-tabs .practice-illustration {
-  display: block; height: clamp(52px,9vw,104px);
-  background-image: var(--practice-art); background-size: cover; background-position: center;
-}
-.practice-tabs .practice-caption { display: grid; gap: 3px; padding: 8px 10px; color: #e9e5df; }
-.practice-caption strong { font: 600 clamp(14px,1.5vw,18px)/1.15 Georgia,serif; }
-.practice-caption small { color: #c2beb6; font: 11px/1.3 system-ui,sans-serif; }
-.practice-tabs [aria-selected="true"] { border-color: var(--ink); box-shadow: inset 0 -3px var(--ink); }
-.practice-tabs [aria-selected="true"] .practice-caption strong { color: var(--ink); }
-.practice-tabs button:disabled { opacity: .77; }
-.practice-tabs button:disabled .practice-illustration { filter: grayscale(.85) brightness(.68); }
-.practice-tabs button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
-.game-dialog .practice-outcome { padding: 12px 0 0; margin: 0; font-size: 14px; color: #e0d7c8; }
-.practice-outcome small { display: block; color: var(--ink); margin-top: 4px; }
-.game-dialog[data-practice] .ritual-wall { color:#e9dfd0; background:#222120; border-color:var(--vein); }
-.game-dialog .ritual-heading {
-  margin:-18px -18px 12px; padding:18px; min-height:88px; align-items:end;
-  background:linear-gradient(90deg,#141317ed,#14131752 66%,#141317bf),var(--practice-art) center/cover;
-  border-bottom:1px solid var(--vein);
-}
-.game-dialog .ritual-heading h3 { margin:0; font:600 clamp(19px,3vw,29px)/1.1 Georgia,serif; color:#fff7e6; }
-.ritual-heading span { white-space:nowrap; font-size:12px; color:#fff4e3; }
-.ritual-heading b { font-size:19px; color:var(--ink); }
-.game-dialog[data-practice] .ritual-board { border-color:var(--vein); }
-.game-dialog[data-practice] .ritual-tile { color:var(--ink)!important; }
-.ritual-wall .ritual-sketch { background:#d9cdb5; color:#302c29; }
-@media (max-width:540px) {
-  .practice-tabs .practice-caption { padding:6px; }
-  .game-dialog[data-practice] .ritual-wall { padding:10px; }
-  .game-dialog .ritual-heading { margin:-10px -10px 8px; padding:12px; }
-  .ritual-wall footer { flex-wrap:wrap; }
-}
-@media (prefers-reduced-motion:reduce) {
-  .ritual-turn { transition:none; }
+  color: #e9eef1 !important;
+  background-color: #0e171f !important;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--vein) 24%, transparent), transparent 55%),
+    linear-gradient(180deg, rgba(16, 26, 35, 0.72) 0%, rgba(10, 16, 23, 0.88) 100%),
+    url('/art/ui/slate-metal-tile.webp') !important;
+  background-size: 100% 100%, 100% 100%, 256px 256px !important;
+  background-repeat: no-repeat, no-repeat, repeat !important;
+  border-style: solid !important;
+  border-color: transparent !important;
+  border-width: 1px !important;
+  border-image: url('/art/ui/frame-modal-9slice.png') 68 / 24px / 2px stretch !important;
+  border-radius: 2px !important;
 }
 
-.night-lesson { display:grid; grid-template-columns:clamp(64px,17%,112px) 1fr; gap:16px; align-items:center; margin-top:16px; border-top:1px solid var(--vein); padding-top:16px; }
-.night-lesson-mentor { height:128px; background:url('/art/mentor/serious.webp') center 12% / cover; }
-.night-lesson small { color:var(--ink); }
-.night-lesson h3,.night-lesson p { margin:6px 0 10px; }
-.practice-notes { padding-top:10px; font-size:13px; }
-.practice-notes summary { cursor:pointer; color:var(--ink); }
+.game-dialog[data-practice] [data-slot='dialog-title'] {
+  font-family: var(--font-display) !important;
+}
+
+/* 3 Top Riveted Brass Club Resource Plaques */
+.game-dialog[data-practice] .club-resources {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-bottom: 14px;
+}
+
+.game-dialog[data-practice] .club-resources > div {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 12px 10px !important;
+  border-style: solid !important;
+  border-color: transparent !important;
+  border-width: 1px !important;
+  border-image: url('/art/ui/frame-card-9slice.png') 36 / 13px / 1px stretch !important;
+  border-radius: 2px !important;
+  background: linear-gradient(180deg, rgba(16, 26, 35, 0.94), rgba(9, 15, 21, 0.98)) !important;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.56);
+  text-align: center !important;
+}
+
+.game-dialog[data-practice] .club-resources svg {
+  display: block !important;
+  grid-row: auto !important;
+  width: 16px !important;
+  height: 16px !important;
+  color: var(--ink);
+  margin-bottom: 1px;
+}
+
+.game-dialog[data-practice] .club-resources small {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a9bec8;
+  text-align: center;
+}
+
+.game-dialog[data-practice] .club-resources strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #f4e8ce;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.72);
+}
+
+/* 3 Illustrated Practice Cards */
+.practice-selection .practice-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  width: 100%;
+  height: auto !important;
+  padding: 0;
+  gap: 11px;
+  background: transparent;
+}
+
+.practice-tabs [data-slot='tabs-trigger'] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: start;
+  min-width: 0;
+  height: auto;
+  gap: 0;
+  padding: 4px;
+  overflow: hidden;
+  white-space: normal;
+  text-align: left;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 1px;
+  border-image: url('/art/ui/frame-card-9slice.png') 36 / 12px / 1px stretch;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #16232e, #0d151d);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.56);
+  transition: filter 140ms ease, transform 80ms ease, box-shadow 140ms ease;
+}
+
+.practice-tabs [data-slot='tabs-trigger']:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.practice-tabs .practice-illustration {
+  display: block;
+  height: clamp(68px, 10vw, 114px);
+  background-image: var(--practice-art);
+  background-size: cover;
+  background-position: center;
+  border-bottom: 1px solid rgba(207, 181, 126, 0.34);
+}
+
+.practice-tabs .practice-caption {
+  display: grid;
+  gap: 3px;
+  padding: 9px 11px;
+  color: #e9eef0;
+}
+
+.practice-caption strong {
+  font: 700 clamp(16px, 1.65vw, 19px)/1.18 var(--font-display);
+  color: #efe1be;
+  letter-spacing: 0.03em;
+}
+
+.practice-caption small {
+  color: #a9bec8;
+  font: 12px/1.3 var(--font-ui);
+}
+
+.practice-tabs [aria-selected='true'] {
+  box-shadow: inset 0 -3px var(--ink), 0 0 20px color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+.practice-tabs [aria-selected='true'] .practice-caption strong {
+  color: var(--ink);
+}
+
+.practice-tabs button:disabled {
+  opacity: 0.62;
+}
+
+.practice-tabs button:disabled .practice-illustration {
+  filter: grayscale(0.85) brightness(0.62);
+}
+
+.practice-tabs button:focus-visible {
+  outline: 2px solid #e6cc93;
+  outline-offset: 2px;
+}
+
+.game-dialog .practice-outcome {
+  padding: 12px 14px;
+  margin: 12px 0 0;
+  border-radius: 4px;
+  border: 1px solid rgba(207, 181, 126, 0.24);
+  background: rgba(11, 18, 25, 0.72);
+  font-size: 13px;
+  color: #dce5ea;
+}
+
+.practice-outcome small {
+  display: block;
+  color: var(--ink);
+  margin-top: 4px;
+  font-family: var(--font-geist-mono, Consolas, monospace);
+  font-size: 11.5px;
+}
+
+.night-lesson {
+  display: grid;
+  grid-template-columns: clamp(68px, 17%, 112px) 1fr;
+  gap: 16px;
+  align-items: center;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 4px;
+  border: 1px solid var(--vein);
+  background: linear-gradient(180deg, rgba(22, 31, 41, 0.92), rgba(13, 20, 27, 0.96));
+}
+
+.night-lesson-mentor {
+  height: 128px;
+  border-radius: 3px;
+  border: 1px solid rgba(207, 181, 126, 0.42);
+  background: url('/art/mentor/serious.webp') center 12% / cover;
+}
+
+.night-lesson small {
+  font-family: var(--font-geist-mono, Consolas, monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.night-lesson h3,
+.night-lesson p {
+  margin: 6px 0 10px;
+}
+
+.practice-notes {
+  padding-top: 10px;
+  font-size: 12.5px;
+}
+
+.practice-notes summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Guest Target & Open Case Dossiers (Aged Parchment Strip Inside Gunmetal Modal) */
+.game-dialog[data-practice] .adult-target {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin: 10px 0;
+  border-radius: 4px;
+  border: 1px solid rgba(207, 181, 126, 0.34);
+  background: rgba(14, 22, 30, 0.88);
+  color: #eef3f5;
+}
+
+.cases-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(207, 181, 126, 0.25);
+}
+
+.cases-heading h3 {
+  margin: 0;
+}
+
+.game-dialog[data-practice] .case-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  margin: 10px 0;
+  border-radius: 2px;
+  border: 1px solid #9f8554;
+  background-color: #dfd0ac;
+  background-image: url('/art/ui/parchment-tile.webp');
+  background-size: 320px 320px;
+  color: #242018;
+  box-shadow: inset 0 0 28px rgba(102, 78, 40, 0.28);
+}
+
+.game-dialog[data-practice] .case-card strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: #1c1812;
+}
+
+.game-dialog[data-practice] .case-card small {
+  color: #554833;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.case-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.empty-cases {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 14px;
+  margin-top: 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(106, 209, 152, 0.36);
+  background: rgba(24, 58, 44, 0.26);
+  color: #9de8be;
+  font-size: 13px;
+}
+
+/* ---------- CARVED BASALT RITUAL PUZZLE WALL ---------- */
+.ritual-wall {
+  color: #e7dfd0;
+  padding: 18px;
+  border: 1px solid var(--vein);
+  background:
+    radial-gradient(ellipse at 45% 30%, #242b33, #0e141a 82%);
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.72);
+  border-radius: 4px;
+}
+
+.ritual-definition {
+  position: absolute;
+  pointer-events: none;
+}
+
+.ritual-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ritual-scroll {
+  overflow: auto;
+  max-height: 65vh;
+}
+
+.ritual-scroll.zoomed .ritual-board {
+  margin: 16px 0;
+}
+
+.ritual-tile.first-move {
+  outline: 2px solid #e6c67f;
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+.ritual-status {
+  display: block;
+  margin: 12px 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #d7e2e8;
+}
+
+.ritual-wall header,
+.ritual-wall footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ritual-wall p {
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.game-dialog .ritual-heading {
+  margin: -18px -18px 14px;
+  padding: 18px;
+  min-height: 88px;
+  align-items: end;
+  background:
+    linear-gradient(90deg, rgba(13, 19, 25, 0.94), rgba(13, 19, 25, 0.48) 65%, rgba(13, 19, 25, 0.85)),
+    var(--practice-art) center / cover;
+  border-bottom: 1px solid var(--vein);
+}
+
+.game-dialog .ritual-heading h3 {
+  margin: 0;
+  font: 700 clamp(19px, 3vw, 27px)/1.1 ui-serif, Georgia, serif;
+  color: #f6e7c4;
+}
+
+.ritual-heading span {
+  white-space: nowrap;
+  font-family: var(--font-geist-mono, Consolas, monospace);
+  font-size: 12px;
+  color: #eee6d3;
+}
+
+.ritual-heading b {
+  font-size: 19px;
+  color: var(--ink);
+}
+
+.ritual-board {
+  display: grid;
+  width: min(100%, 540px);
+  aspect-ratio: 1;
+  margin: 16px auto;
+  position: relative;
+  border: 6px solid #2a343d;
+  outline: 1px solid var(--vein);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.72);
+  background: #0d1216;
+  gap: 2px;
+}
+
+.ritual-tile {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden;
+  background: repeating-linear-gradient(122deg, #273038 0px, #273038 7px, #2e373f 9px, #212930 11px) !important;
+  box-shadow: inset 1px 1px rgba(255, 255, 255, 0.08), inset -2px -2px rgba(0, 0, 0, 0.55);
+  color: var(--ink) !important;
+  cursor: pointer;
+}
+
+.ritual-tile:not(:disabled):hover {
+  filter: brightness(1.32);
+}
+
+.ritual-tile:focus-visible {
+  outline: 2px solid #f6d591;
+  z-index: 1;
+}
+
+.ritual-tile:disabled {
+  opacity: 1 !important;
+}
+
+.ritual-tile.empty {
+  background: #080c0f !important;
+  box-shadow: inset 0 0 18px #000;
+}
+
+.ritual-turn,
+.ritual-crop {
+  position: absolute;
+  display: block;
+  inset: 0;
+}
+
+.ritual-turn {
+  transition: transform 0.18s ease;
+}
+
+.engraving {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(1px 2px 1px #000);
+}
+
+.ritual-sketch {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #e5d8b6, #d4c298);
+  color: #362e23;
+  padding: 8px;
+}
+
+.ritual-sketch .engraving {
+  filter: none;
+}
+
+.ritual-wall .primary {
+  min-width: 155px;
+}
+
+@media (max-width: 540px) {
+  .game-dialog[data-practice] .club-resources {
+    grid-template-columns: 1fr;
+  }
+  .practice-tabs .practice-caption {
+    padding: 6px;
+  }
+  .game-dialog[data-practice] .ritual-wall {
+    padding: 10px;
+  }
+  .game-dialog .ritual-heading {
+    margin: -10px -10px 8px;
+    padding: 12px;
+  }
+  .ritual-wall footer {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ritual-turn {
+    transition: none;
+  }
+}

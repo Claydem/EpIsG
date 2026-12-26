@@ -34,6 +34,14 @@ const rows = [
   [640, 264],
   [908, 285],
 ];
+const BLENDER_ICONS = new Set<BuildingKind>([
+  'pier', 'lemonade', 'cafe', 'gift', 'casino', 'warehouse',
+  'house', 'bungalow', 'airport', 'museum', 'garden', 'lamp', 'bench', 'bin',
+  'toilet', 'ringToss', 'miniGolf', 'lookout', 'beach', 'carousel', 'stage', 'neverland', 'atlantis', 'eden',
+  'generator', 'water', 'staff', 'seawall', 'pump', 'weatherStation', 'pressCenter', 'newsOffice',
+  'chapel', 'entrance', 'sealedEntrance', 'hall', 'library', 'quarters',
+]);
+
 export function BuildingArt({
   kind,
   className = '',
@@ -46,6 +54,12 @@ export function BuildingArt({
   className?: string;
 }) {
   const clipId = useId();
+  if (BLENDER_ICONS.has(kind))
+    return (
+      <svg className={`building-art ${className}`} viewBox="0 0 320 320" aria-hidden="true" focusable="false">
+        <image href={`/art/challenge/icon-${kind}.png`} width="320" height="320" />
+      </svg>
+    );
   if(['cafe','generator'].includes(kind) && level>1)
     return <ChallengeArt sheet="upgrades-v1.png" index={(kind==='generator'?3:0)+Math.min(3,level)-1} className={`building-art ${className}`}/>;
   if (kind === 'casino') return <CasinoArt className={className}/>;

@@ -205,33 +205,37 @@ export function OrderCommunity({
           )}
         </p>
         <div className="order-studies">
-          {ORDER_STUDIES.map((study) => (
-            <article key={study}>
-              <strong>{studyName(study)}</strong>
-              <p>{studyEffect(study)}</p>
-              <progress
-                max={STUDY_COST[study]}
-                value={community.progress[study]}
-                aria-label={studyName(study)}
-              />
-              <small>
-                {community.progress[study].toFixed(1)} / {STUDY_COST[study]}
-              </small>
-              <button
-                disabled={
-                  community.completed.includes(study) ||
-                  community.study === study
-                }
-                onClick={() => act(() => sim.setOrderStudy(study))}
+          {ORDER_STUDIES.map((study) => {
+            const done = community.completed.includes(study);
+            const active = community.study === study;
+            return (
+              <article
+                key={study}
+                className={done ? 'study-done' : active ? 'study-active' : ''}
               >
-                {community.completed.includes(study)
-                  ? L('Изучено', 'Completed')
-                  : community.study === study
-                    ? L('Выбрано', 'Selected')
-                    : L('Выбрать тему', 'Select study')}
-              </button>
-            </article>
-          ))}
+                <strong>{studyName(study)}</strong>
+                <p>{studyEffect(study)}</p>
+                <progress
+                  max={STUDY_COST[study]}
+                  value={community.progress[study]}
+                  aria-label={studyName(study)}
+                />
+                <small>
+                  {community.progress[study].toFixed(1)} / {STUDY_COST[study]}
+                </small>
+                <button
+                  disabled={done || active}
+                  onClick={() => act(() => sim.setOrderStudy(study))}
+                >
+                  {done
+                    ? L('Изучено', 'Completed')
+                    : active
+                      ? L('Выбрано', 'Selected')
+                      : L('Выбрать тему', 'Select study')}
+                </button>
+              </article>
+            );
+          })}
         </div>
         {!!community.study && (
           <button
@@ -276,15 +280,29 @@ export function OrderCommunity({
               </button>
             </div>
             <div className="order-person-stats">
-              <span>
-                {L('Лояльность', 'Loyalty')}: <b>{Math.round(life.loyalty)}</b>
-                /100
-              </span>
-              <span>
-                {L('Усталость', 'Fatigue')}: <b>{Math.round(life.fatigue)}</b>
-                /100
-              </span>
-              <span>{activityName(life.activity)}</span>
+              <div className="order-stat-meter">
+                <span>
+                  {L('Лояльность', 'Loyalty')}: <b>{Math.round(life.loyalty)}</b>/100
+                </span>
+                <div className="order-meter-track" aria-hidden="true">
+                  <span
+                    className="order-meter-fill loyalty"
+                    style={{ width: `${Math.max(0, Math.min(100, Math.round(life.loyalty)))}%` }}
+                  />
+                </div>
+              </div>
+              <div className="order-stat-meter">
+                <span>
+                  {L('Усталость', 'Fatigue')}: <b>{Math.round(life.fatigue)}</b>/100
+                </span>
+                <div className="order-meter-track" aria-hidden="true">
+                  <span
+                    className="order-meter-fill fatigue"
+                    style={{ width: `${Math.max(0, Math.min(100, Math.round(life.fatigue)))}%` }}
+                  />
+                </div>
+              </div>
+              <span className="order-person-activity">{activityName(life.activity)}</span>
             </div>
             <label>
               {L('Роль', 'Role')}

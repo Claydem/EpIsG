@@ -8,8 +8,9 @@ import {quartersSlots,roomCapacity} from './community-layout';
 import {landCells, type WorldProfile} from './world';
 import {roomPortal,roomContains} from './expansion';
 type Actor={root:TransformNode;body:TransformNode;limbs:Mesh[];route:[number,number][];goal:string;lastTick:number;walking:boolean;initialized:boolean;transit:number;phase:number;activity:string};
-const skinColors=['#ce9870','#d4a27f','#d9ac8a','#ce9870','#d8a781','#d8a481','#c48c65','#d4a17d'];
-/** Humanoid proportions and retained tourist appearance; masks are worn over a human face. */
+const skinColors=['#ffe9da','#ffefe4','#fce3d1','#ffe9da','#fde7d7','#ffede1','#fae1ce','#fee8d8'];
+const hairColors=['#634634','#b89660','#4a372a','#634634'];
+/** Sculpted humanoid proportions with fair European tones and ceremonial robes; masks sit cleanly over a human face. */
 export class OrderModels {
  private actors=new Map<string,Actor>();
  private state:GameState|undefined;
@@ -24,34 +25,44 @@ export class OrderModels {
  constructor(private w:Workshop,private shadows:ShadowGenerator,public profile:WorldProfile='legacy'){}
  private create(key:string,robe:string,meta:object,ordinary=false,appearance={color:0,isDwarf:false}) {
   const w=this.w,root=new TransformNode('order-'+key,w.scene),body=new TransformNode('robed-body',w.scene);body.parent=root;
-  const short=appearance.isDwarf,skin=skinColors[Math.abs(Math.floor(appearance.color))%4+(short?4:0)],leg=short?.42:.68,hip=leg+.08,head=hip+.77;
+  root.scaling.setAll(0.52);
+  const idx=Math.abs(Math.floor(appearance.color))%4;
+  const short=appearance.isDwarf,skin=skinColors[idx+(short?4:0)],hair=hairColors[idx],leg=short?.42:.68,hip=leg+.08,head=hip+.77;
   const limbs:Mesh[]=[];
   for(const side of [-1,1]){
-   const boot=w.box('human-boot',.2,.22,.34,side*.15,.11,.05,'#211f24',root);
-   const limb=w.cylinder('human-leg',.17,leg,side*.15,leg/2+.08,0,robe,root,.18,8);limbs.push(limb);
-   w.cylinder('robe-sleeve',.2,.5,side*.29,hip+.25,0,robe,body,.24,8).rotation.z=side*.12;
-   w.sphere('human-hand',.16,side*.33,hip-.02,.02,skin,body);
+   const boot=w.box('human-boot',.19,.18,.32,side*.14,.09,.05,'#211f24',root);
+   const limb=w.cylinder('human-leg',.145,leg,side*.14,leg/2+.08,0,robe,root,.18,12);limbs.push(limb);
+   w.cylinder('robe-sleeve',.155,.48,side*.28,hip+.26,0,robe,body,.22,12).rotation.z=side*.12;
+   w.cylinder('robe-cuff',.162,.055,side*.31,hip+.06,0,'#9a8255',body,.158,12).rotation.z=side*.12;
+   w.sphere('human-hand',.145,side*.32,hip-.02,.02,skin,body);
    boot.isPickable=true;
   }
-  w.cylinder('robe-skirt',short?.69:.64,hip*.55,0,hip*.75,0,robe,body,.45,10);
-  w.sphere('human-torso',1,0,hip+.28,0,robe,body).scaling.set(short?.62:.5,.66,.34);
-  w.box('robe-sash',.47,.07,.36,0,hip+.04,0,'#7e7157',body);
-  w.cylinder('human-neck',.14,.17,0,head-.23,0,skin,body,.14,8);
-  w.sphere('human-head',.42,0,head,0,skin,body).scaling.set(.88,1.08,.88);
-  w.sphere('hair',.43,0,head+.09,-.025,'#564235',body).scaling.set(.9,.65,.85);
-  if(appearance.color%4===1)w.sphere('long-hair',.42,0,head-.1,-.12,'#564235',body).scaling.set(1,1.3,.5);
-  for(const side of [-1,1])w.sphere('human-eye',.045,side*.075,head+.025,.174,'#17191a',body);
-  w.sphere('human-nose',.065,0,head-.015,.19,skin,body);
+  w.cylinder('robe-skirt',short?.70:.65,hip*.58,0,hip*.73,0,robe,body,.44,12);
+  w.cylinder('robe-hem',short?.715:.665,.045,0,hip*.45,0,'#9a8255',body,short?.705:.655,12);
+  w.cylinder('human-torso',.46,.58,0,hip+.28,0,robe,body,short?.62:.54,12).scaling.z=.68;
+  w.cylinder('robe-mantle',.60,.18,0,hip+.51,0,robe,body,.36,12).scaling.z=.72;
+  w.box('robe-sash',.48,.065,.35,0,hip+.04,0,'#9a8255',body);
+  w.cylinder('human-neck',.13,.16,0,head-.22,0,skin,body,.125,10);
+  w.sphere('human-head',.40,0,head,0,skin,body).scaling.set(.86,1.06,.86);
+  w.sphere('hair',.42,0,head+.09,-.025,hair,body).scaling.set(.9,.65,.85);
+  if(idx===1)w.sphere('long-hair',.41,0,head-.1,-.12,hair,body).scaling.set(1,1.3,.5);
+  for(const side of [-1,1]){
+   w.sphere('human-eye',.040,side*.072,head+.025,.166,'#17191a',body);
+   if(ordinary)w.box('human-brow',.068,.016,.020,side*.072,head+.066,.168,hair,body);
+  }
+  w.sphere('human-nose',.058,0,head-.015,.182,skin,body);
+  if(ordinary)w.box('human-mouth',.068,.018,.020,0,head-.085,.162,'#b87c74',body);
   if(!ordinary){
-   w.sphere('hood-back',.48,0,head+.02,-.09,robe,body).scaling.set(1.04,1.2,.84);
+   w.sphere('hood-back',.48,0,head+.03,-.09,robe,body).scaling.set(1.04,1.2,.84);
    for(const side of [-1,1]){
-    w.sphere('owl-mask',.22,side*.09,head+.025,.19,'#c8bfa8',body).scaling.set(1,1.08,.26);
-    w.sphere('mask-eye-opening',.075,side*.08,head+.03,.222,'#1c1b22',body).scaling.z=.3;
-    const tuft=w.cylinder('owl-tuft',.09,.17,side*.15,head+.21,.16,'#c8bfa8',body,0,4);
+    w.sphere('owl-mask',.22,side*.088,head+.026,.19,'#d4ccb4',body).scaling.set(1,1.08,.24);
+    w.box('owl-brow',.12,.028,.038,side*.095,head+.09,.21,'#a99164',body).rotation.z=-side*.26;
+    w.sphere('mask-eye-opening',.072,side*.078,head+.03,.218,'#1c1b22',body).scaling.z=.3;
+    const tuft=w.cylinder('owl-tuft',.085,.18,side*.15,head+.21,.16,'#d4ccb4',body,0,6);
     tuft.rotation.z=-side*.35;
    }
-   const beak=w.cylinder('mask-nose',.075,.14,0,head-.04,.24,'#a99164',body,0,3);beak.rotation.z=Math.PI;
-   w.sphere('order-medallion',.12,0,hip+.38,.18,'#cca85e',body).scaling.z=.25;
+   const beak=w.cylinder('mask-nose',.072,.145,0,head-.042,.238,'#c4a562',body,0,4);beak.rotation.z=Math.PI;
+   w.sphere('order-medallion',.125,0,hip+.38,.195,'#d4b264',body).scaling.z=.26;
   }
   const groups=new Map<unknown,Mesh[]>();
   for(const m of body.getChildMeshes())if(m instanceof Mesh){const group=groups.get(m.material)??[];group.push(m);groups.set(m.material,group);}

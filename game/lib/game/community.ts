@@ -11,6 +11,7 @@ export { roomCapacity } from './community-layout.ts';
 import {
   newCommunity,
   validOrderName,
+  vipBonuses,
   FOLLOWER_DAILY_YIELD,
   type Follower,
   type FollowerLife,
@@ -224,6 +225,7 @@ export function stepCommunity(sim: Simulation) {
         devotionFactor(l, s) *
         statueMultipliers(b, plan.rooms.archives).total *
         districtBonuses(s).sanctumEssenceMult *
+        vipBonuses(s.vip).orderEssenceMult *
         fraction;
     }
     if (l.activity === 'caring') l.pendingCare += fraction;
@@ -236,6 +238,7 @@ export function stepCommunity(sim: Simulation) {
           3 *
             (l.trait === 'scholar' ? 1.25 : 1) *
             (1 + upgradeValue(archive, 'quality')) *
+            vipBonuses(s.vip).studySpeedMult *
             fraction,
       );
       if (c.progress[study] >= STUDY_COST[study] - 1e-8) {

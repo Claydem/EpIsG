@@ -1,9 +1,11 @@
 import {
   Color3,
+  LoadAssetContainerAsync,
   Mesh,
   MeshBuilder,
   StandardMaterial,
   VertexBuffer,
+  type AssetContainer,
   type InstancedMesh,
   type Scene,
   type ShadowGenerator,
@@ -32,14 +34,18 @@ type StaticEntry = {
   checkBuildings: boolean;
 };
 
-/** Instanced sculpted tropical flora, rocky headlands and beach furniture with sea-breeze wind sway. */
+/** Instanced sculpted tropical flora, cypresses, basalt headlands and beach furniture with sea-breeze wind sway. */
 export class NatureModels {
-  private material: StandardMaterial;
-  private foliageTextures: SurfaceTextureSet;
+  private material: StandardMaterial | null;
+  private foliageTextures: SurfaceTextureSet | null;
+  private bakedContainer: AssetContainer | null = null;
   private templates = new Map<string, Mesh>();
   private swayItems: SwayEntry[] = [];
   private staticItems: StaticEntry[] = [];
   private surface = true;
+  private disposed = false;
+  private lastProfile: WorldProfile | null = null;
+  private lastSync: { visualStage: number; buildings: Building[]; profile: WorldProfile } | null = null;
 
   constructor(
     private scene: Scene,
@@ -53,9 +59,68 @@ export class NatureModels {
     this.material.bumpTexture.level = 0.55;
     this.material.specularColor = new Color3(0.06, 0.06, 0.05);
     this.material.specularPower = 28;
-    this.material.emissiveColor = new Color3(0.038, 0.046, 0.032);
+    this.material.emissiveColor = new Color3(0.015, 0.020, 0.014);
     this.material.maxSimultaneousLights = 8;
     this.buildPrototypes();
+    if (typeof window !== 'undefined' && typeof fetch === 'function') {
+      void this.loadBakedPack();
+    }
+  }
+
+  /** Streams the 2K Cycles-baked sculptural coastal nature atlas and seamlessly hot-swaps all island instances. */
+  async loadBakedPack(url = '/art/challenge/models/nature-pack.babylon'): Promise<boolean> {
+    if (this.disposed || this.scene.isDisposed || this.bakedContainer) return false;
+    try {
+      const container = await LoadAssetContainerAsync(url, this.scene);
+      if (this.disposed || this.scene.isDisposed) {
+        container.dispose();
+        return false;
+      }
+      container.addAllToScene();
+      const loaded = new Map<string, Mesh>();
+      for (const m of container.meshes) {
+        if (!(m instanceof Mesh) || !m.name.startsWith('nature-proto-') || m.getTotalVertices() === 0) continue;
+        const key = m.name.slice('nature-proto-'.length);
+        // Lift baked foliage/rock albedo & warm daylight fill so Mediterranean palms & limestone read vividly under ACES
+        if (m.material instanceof StandardMaterial) {
+          m.material.diffuseColor = new Color3(1.22, 1.18, 1.06);
+          m.material.emissiveColor = new Color3(0.11, 0.125, 0.088);
+          m.material.specularColor = new Color3(0.08, 0.08, 0.07);
+          m.material.maxSimultaneousLights = 8;
+        }
+        m.isVisible = false;
+        m.isPickable = false;
+        m.receiveShadows = true;
+        m.setEnabled(true);
+        loaded.set(key, m);
+      }
+      if (!loaded.has('palm-0') || !loaded.has('rock-0') || !loaded.has('bush-0')) {
+        container.dispose();
+        return false;
+      }
+      this.clearInstances();
+      for (const oldProto of this.templates.values()) oldProto.dispose();
+      this.templates = loaded;
+      this.bakedContainer = container;
+      if (this.foliageTextures) {
+        this.foliageTextures.diffuse.dispose();
+        this.foliageTextures.bump.dispose();
+        this.foliageTextures = null;
+      }
+      if (this.material) {
+        this.material.dispose();
+        this.material = null;
+      }
+      if (this.lastProfile) {
+        this.rebuild(this.lastProfile, this.surface);
+        if (this.lastSync) {
+          this.syncVisibility(this.surface, this.lastSync.visualStage, this.lastSync.buildings, this.lastSync.profile);
+        }
+      }
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   private paint(mesh: Mesh, hex: string, shade = 1) {
@@ -86,11 +151,11 @@ export class NatureModels {
   }
 
   private buildPrototypes() {
-    // 1. Three sculpted curved Coconut Palm variants
+    // 1. Three sculpted curved Coconut Palm variants (moody coastal olive-emerald fallback palette)
     const palmConfigs = [
-      { height: 3.8, curveX: 0.55, curveZ: 0.2, fronds: 9, palette: ['#3b874a', '#5fb055', '#8dd466'] },
-      { height: 4.5, curveX: -0.45, curveZ: 0.35, fronds: 10, palette: ['#367e46', '#56a551', '#82ca61'] },
-      { height: 3.1, curveX: 0.32, curveZ: -0.42, fronds: 8, palette: ['#42904f', '#66b95b', '#96dc6d'] },
+      { height: 3.8, curveX: 0.55, curveZ: 0.2, fronds: 9, palette: ['#2c5933', '#3f723c', '#598c48'] },
+      { height: 4.5, curveX: -0.45, curveZ: 0.35, fronds: 10, palette: ['#275230', '#386938', '#4f8244'] },
+      { height: 3.1, curveX: 0.32, curveZ: -0.42, fronds: 8, palette: ['#306036', '#467a41', '#60944d'] },
     ];
     palmConfigs.forEach((cfg, idx) => {
       const parts: Mesh[] = [];
@@ -152,10 +217,30 @@ export class NatureModels {
       this.bake(`palm-${idx}`, parts);
     });
 
-    // 2. Two Sculpted Tropical Canopy Trees (multi-lobe natural crown + flared root trunk)
+    // 2. Two Sculpted Mediterranean Cypresses + One Gnarled Ancient Coastal Olive/Banyan Canopy
+    const cypressConfigs = [
+      { h: 4.2, r: 0.55, col: '#1f442a' },
+      { h: 3.5, r: 0.48, col: '#264d2f' },
+    ];
+    cypressConfigs.forEach((cfg, idx) => {
+      const parts: Mesh[] = [];
+      const trunk = this.paint(
+        MeshBuilder.CreateCylinder('cypress-trunk', { diameterBottom: 0.24, diameterTop: 0.12, height: cfg.h * 0.35, tessellation: 6 }, this.scene),
+        '#5a4939',
+      );
+      trunk.position.y = cfg.h * 0.17;
+      parts.push(trunk);
+      const spire = this.paint(
+        MeshBuilder.CreateCylinder('cypress-spire', { diameterBottom: cfg.r * 1.45, diameterTop: 0.08, height: cfg.h * 0.82, tessellation: 7 }, this.scene),
+        cfg.col,
+      );
+      spire.position.y = cfg.h * 0.56;
+      parts.push(spire);
+      this.bake(`cypress-${idx}`, parts);
+    });
+
     const banyanConfigs = [
-      { h: 1.85, lobes: [[0, 2.35, 0, 1.9, 1.35, '#529b54'], [0.75, 2.05, 0.45, 1.35, 1.05, '#6cb45b'], [-0.7, 2.1, -0.35, 1.4, 1.1, '#3f834a'], [0.15, 2.75, -0.25, 1.25, 0.9, '#83cb65'], [-0.35, 1.95, 0.65, 1.15, 0.9, '#49904f']], blossoms: false },
-      { h: 1.65, lobes: [[0, 2.15, 0, 1.75, 1.25, '#478f4e'], [-0.65, 1.9, 0.45, 1.3, 1.0, '#66ae58'], [0.65, 2.0, -0.4, 1.25, 0.95, '#7dc761'], [0.05, 2.55, 0.15, 1.1, 0.85, '#91d66d']], blossoms: true },
+      { h: 1.85, lobes: [[0, 2.35, 0, 1.9, 1.35, '#3b6442'], [0.75, 2.05, 0.45, 1.35, 1.05, '#4c754d'], [-0.7, 2.1, -0.35, 1.4, 1.1, '#2f5437'], [0.15, 2.75, -0.25, 1.25, 0.9, '#5e8558'], [-0.35, 1.95, 0.65, 1.15, 0.9, '#39623f']], blossoms: false },
     ];
     banyanConfigs.forEach((cfg, idx) => {
       const parts: Mesh[] = [];
@@ -324,6 +409,7 @@ export class NatureModels {
 
   rebuild(profile: WorldProfile, surface: boolean) {
     this.surface = surface;
+    this.lastProfile = profile;
     this.clearInstances();
     let s = 451;
     const rnd = () => {
@@ -331,18 +417,24 @@ export class NatureModels {
       return s / 4294967296;
     };
 
-    // 1. Trees (Sculpted curved palms + tropical banyans) — 1 instanced draw per variant!
+    // 1. Trees (Sculpted curved palms, dark Mediterranean cypresses & gnarled coastal olive/banyan)
     for (const { x, z, seed } of natureSpots(profile, 'tree')) {
       s = seed;
-      const isPalm = rnd() > 0.32;
-      const variant = isPalm ? `palm-${Math.floor(rnd() * 3)}` : `banyan-${Math.floor(rnd() * 2)}`;
-      const proto = this.templates.get(variant)!;
+      const rTree = rnd();
+      const isPalm = rTree > 0.44;
+      const isCypress = !isPalm && rTree > 0.16 && this.templates.has('cypress-0');
+      const variant = isPalm
+        ? `palm-${Math.floor(rnd() * 3)}`
+        : isCypress
+          ? `cypress-${Math.floor(rnd() * 2)}`
+          : 'banyan-0';
+      const proto = this.templates.get(variant) ?? this.templates.get('palm-0')!;
       const inst = proto.createInstance(`tree-${x.toFixed(1)}-${z.toFixed(1)}`);
       inst.position.set(x, elevation(x, z, profile) - 0.06, z);
-      const scale = isPalm ? 0.84 + rnd() * 0.34 : 0.86 + rnd() * 0.36;
+      const scale = isPalm ? 0.84 + rnd() * 0.34 : isCypress ? 0.86 + rnd() * 0.36 : 0.86 + rnd() * 0.32;
       inst.scaling.set(scale, scale * (0.94 + rnd() * 0.16), scale);
-      const baseRx = (rnd() - 0.5) * 0.1;
-      const baseRz = (rnd() - 0.5) * 0.12;
+      const baseRx = (rnd() - 0.5) * 0.08;
+      const baseRz = (rnd() - 0.5) * 0.10;
       inst.rotation.set(baseRx, rnd() * Math.PI * 2, baseRz);
       inst.isVisible = true;
       inst.isPickable = false;
@@ -353,7 +445,7 @@ export class NatureModels {
         baseRx,
         baseRz,
         phase: x * 0.37 + z * 0.29 + rnd() * 6.28,
-        amp: isPalm ? 0.042 : 0.022,
+        amp: isPalm ? 0.038 : isCypress ? 0.024 : 0.018,
         x,
         z,
         unlock: -1,
@@ -375,30 +467,55 @@ export class NatureModels {
       this.staticItems.push({ mesh: inst, x, z, unlock: -1, checkBuildings: true });
     }
 
-    // 3. Organic coastal rock headlands (clustered rather than uniform beads around beaches!)
+    // 3. Dramatic Mediterranean coastal limestone headlands, sea-cliffs & hill crag clusters
     const sites = landCells(profile);
     const coast = coastSegments(profile);
     if (coast.length) {
-      const count = Math.min(115, Math.ceil(sites.length * 0.08));
+      const count = Math.min(145, Math.ceil(sites.length * 0.11));
       for (let i = 0; i < count; i++) {
         const edge = coast[Math.floor(rnd() * coast.length)];
         const x = (edge[0] + edge[2]) / 2, z = (edge[1] + edge[3]) / 2, a = Math.atan2(z, x);
-        // Leave clean open sandy bays along ~45% of the shore using low-frequency angular clustering
+        // Preserve clean sunlit sandy bays (~42% of shore) and northern shipping/pier approach
         const headland = Math.sin(a * 3.0 + 0.8) + 0.55 * Math.cos(a * 5.0 - 0.4);
-        if (headland < -0.18 && rnd() > 0.22) continue;
-        const isRock = rnd() > 0.22;
-        const proto = this.templates.get(isRock ? `rock-${Math.floor(rnd() * 3)}` : 'driftwood-0')!;
+        if (headland < -0.14 && rnd() > 0.24) continue;
+        const isRock = rnd() > 0.16;
+        const rRock = rnd();
+        const rockKey = rRock < 0.18 ? 'rock-2' : rRock < 0.58 ? 'rock-0' : 'rock-1';
+        const proto = this.templates.get(isRock ? rockKey : 'driftwood-0')!;
         const inst = proto.createInstance(`coast-${i}`);
-        inst.position.set(x, isRock ? 0.02 : 0.07, z);
-        const scale = isRock ? 0.72 + rnd() * 0.85 : 0.8 + rnd() * 0.55;
-        inst.scaling.set(scale, scale * (0.8 + rnd() * 0.35), scale);
+        const scale = isRock
+          ? (headland > 0.55 ? 1.15 + rnd() * 1.15 : 0.78 + rnd() * 0.85)
+          : 0.8 + rnd() * 0.55;
+        inst.position.set(x, isRock ? -0.06 : 0.07, z);
+        inst.scaling.set(scale, scale * (0.88 + rnd() * 0.48), scale);
         inst.rotation.y = a + rnd() * Math.PI;
         inst.isVisible = true;
         inst.isPickable = false;
         inst.setEnabled(surface);
-        this.staticItems.push({ mesh: inst, x, z, unlock: -1, checkBuildings: false });
+        this.staticItems.push({ mesh: inst, x, z, unlock: -1, checkBuildings: true });
       }
     }
+
+    // 3b. Sculpted Mediterranean limestone hill outcrops (hidden automatically if built over)
+    s = 733;
+    const hillSpots: [number, number, number][] = [
+      [10.2, 11.4, 1.55], [7.8, 12.6, 1.25], [12.4, 8.8, 1.15],
+      [-15.2, 5.4, 1.48], [-17.4, 3.6, 1.18], [-13.6, 7.2, 1.05],
+      [15.8, -6.5, 1.22], [-12.5, -13.2, 1.12], [6.4, 16.2, 1.32],
+    ];
+    hillSpots.forEach(([hx, hz, hs], idx) => {
+      if (!isLand(hx, hz, 2.2, profile)) return;
+      const proto = this.templates.get(`rock-${idx % 3}`)!;
+      const inst = proto.createInstance(`hill-crag-${idx}`);
+      inst.position.set(hx, elevation(hx, hz, profile) - 0.16, hz);
+      inst.scaling.set(hs * 1.15, hs * 0.92, hs * 1.05);
+      inst.rotation.set((rnd() - 0.5) * 0.18, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.18);
+      inst.isVisible = true;
+      inst.isPickable = false;
+      inst.setEnabled(surface);
+      this.shadows?.addShadowCaster(inst);
+      this.staticItems.push({ mesh: inst, x: hx, z: hz, unlock: -1, checkBuildings: true });
+    });
 
     // 4. Beach resort umbrella & lounger stations (unlock at visualStage >= 3)
     s = 927;
@@ -422,6 +539,7 @@ export class NatureModels {
 
   syncVisibility(surface: boolean, visualStage: number, buildings: Building[], profile: WorldProfile) {
     this.surface = surface;
+    this.lastSync = { visualStage, buildings, profile };
     const surfaceBuildings = surface ? buildings.filter((b) => b.layer === 'surface').map((b) => {
       const size = CATALOG[b.kind].size;
       return { cx: world(b.x, profile) + size - 1, cz: world(b.z, profile) + size - 1, limit: size + 1 };
@@ -463,11 +581,22 @@ export class NatureModels {
   }
 
   dispose() {
+    this.disposed = true;
     this.clearInstances();
     for (const proto of this.templates.values()) proto.dispose();
     this.templates.clear();
-    this.foliageTextures.diffuse.dispose();
-    this.foliageTextures.bump.dispose();
-    this.material.dispose();
+    if (this.bakedContainer) {
+      this.bakedContainer.dispose();
+      this.bakedContainer = null;
+    }
+    if (this.foliageTextures) {
+      this.foliageTextures.diffuse.dispose();
+      this.foliageTextures.bump.dispose();
+      this.foliageTextures = null;
+    }
+    if (this.material) {
+      this.material.dispose();
+      this.material = null;
+    }
   }
 }

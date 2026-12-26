@@ -20,7 +20,7 @@ http://localhost:3000/?qa=1.
 - `game/` — playable game, source code, production art, automated tests, and implementation reports.
 - `art-concepts/challenge-v1/` — source models, sprites, asset-generation scripts, and art viewer.
 - `docs/` — original design, architecture, and roadmap.
-- `.agents/skills/` — 11 project-local Scenario art-production skills; selection, setup requirements, and Babylon.js integration notes: [docs/SCENARIO_SKILLS.md](docs/SCENARIO_SKILLS.md).
+- `.agents/` — project-local rules (`episl_rules.md`, `3d_art_pipeline.md`) and Babylon.js / trailer-production skills (paired with global Blender 5.3 3D skills).
 - `CONTINUE_HERE.md` — current handoff and pointers for continuing development.
 - `game/docs/CHALLENGE_IMPLEMENTATION.md` — detailed report on the implemented challenge systems.
 

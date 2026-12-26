@@ -10,17 +10,54 @@ import {
 } from './babylon.ts';
 import { flattenPrototype } from './asset-geometry';
 import { carveShrine } from './shrine-carvings.ts';
+import { attachMegaprojectRig, type MegaprojectKind } from './megaproject-animations.ts';
+import { attachBuildingRig, hasLiveBuildingRig } from './building-animations.ts';
+import { applySubtleSkyReflection } from './lighting-pipeline.ts';
 import type { Building } from './content';
 const names: Record<string, string> = {
+  // Sector I · Golden Coast
+  pier: 'pier',
+  lemonade: 'lemonade',
+  cafe: 'cafe',
+  gift: 'gift',
+  casino: 'casino',
+  warehouse: 'warehouse',
+  // Sector II · Elite Residency
+  house: 'house',
+  bungalow: 'bungalow',
+  airport: 'airport',
+  museum: 'museum',
+  garden: 'garden',
+  lamp: 'lamp',
+  bench: 'bench',
+  bin: 'bin',
+  // Sector III · Thrill Bay
+  toilet: 'toilet',
+  ringToss: 'ring-toss',
+  miniGolf: 'mini-golf',
+  lookout: 'lookout',
+  beach: 'beach-zone',
+  carousel: 'carousel',
+  stage: 'open-air-stage',
+  neverland: 'neverland',
+  atlantis: 'atlantis',
+  eden: 'eden',
+  // Sector IV · Coastal Shield
+  generator: 'generator',
+  water: 'water',
+  staff: 'staff',
   seawall: 'seawall',
   pump: 'pump-station',
   weatherStation: 'weather-station',
   pressCenter: 'press-center',
   newsOffice: 'news-office',
-  beach: 'beach-zone',
-  stage: 'open-air-stage',
-  museum: 'museum',
+  // Sector V · Secret Sanctuary
+  chapel: 'chapel',
+  entrance: 'entrance',
   sealedEntrance: 'sealed-entrance',
+  hall: 'hall',
+  library: 'library',
+  quarters: 'quarters',
 };
 /** Shared, flattened native prototypes. Instance geometry rather than loading every copy. */
 export class ChallengeModels {
@@ -38,10 +75,7 @@ export class ChallengeModels {
             ? b.kind + '-l' + b.level
             : null));
   }
-  async attach(b: Building, root: TransformNode, span: number) {
-    const name = this.name(b);
-    if (!name) return false;
-    const shrineGod = b.kind === 'statue' ? b.god ?? 'cthulhu' : null;
+  private loadPrototype(name: string, shrineGod: Building['god'] | null = null): Promise<Mesh[]> {
     let promise = this.templates.get(name);
     if (!promise) {
       promise = this.load(
@@ -51,11 +85,20 @@ export class ChallengeModels {
         if (this.scene.isDisposed) { container.dispose(); return []; }
         container.addAllToScene();
         try {
-          if (shrineGod) {
-            // A source material may be used by multiple pieces with different vertex layouts.
+          const isBakedHero = container.meshes.some(
+            (m) => m.name.endsWith('_hero_baked'),
+          );
+          if (isBakedHero) {
+            for (const m of container.materials) {
+              if (m instanceof StandardMaterial) {
+                applySubtleSkyReflection(m, this.scene);
+              }
+            }
+          }
+          if (shrineGod && !isBakedHero) {
+            // Legacy unbaked shrine fallback: linearize flat vertex colors and apply procedural carving.
             for (const m of container.materials) {
               if (!(m instanceof StandardMaterial)) continue;
-              // .babylon assets store sRGB diffuse values; linearize first so stone plinths match the gothic crypt!
               const rawLum = m.diffuseColor.r * 0.299 + m.diffuseColor.g * 0.587 + m.diffuseColor.b * 0.114;
               const isWarmMetal = m.diffuseColor.r > 0.52 && m.diffuseColor.r - m.diffuseColor.b > 0.18;
               const lin = m.diffuseColor.toLinearSpace();
@@ -85,12 +128,19 @@ export class ChallengeModels {
       });
       this.templates.set(name, promise);
     }
+    return promise;
+  }
+  async attach(b: Building, root: TransformNode, span: number) {
+    const name = this.name(b);
+    if (!name) return false;
+    const shrineGod = b.kind === 'statue' ? b.god ?? 'cthulhu' : null;
     try {
-      const parts = await promise;
+      const parts = await this.loadPrototype(name, shrineGod);
       if (root.isDisposed() || this.scene.isDisposed) return true;
       if (!parts.length || parts.some(p => p.isDisposed() || !p.getTotalVertices()))
         throw new Error('Empty building prototype: ' + name);
-      const visual = new TransformNode('challenge-model', this.scene);
+      const isMega = b.kind === 'neverland' || b.kind === 'atlantis' || b.kind === 'eden';
+      const visual = new TransformNode(isMega ? 'mega-visual-' + b.kind : 'challenge-model', this.scene);
       visual.parent = root;
       let min = new Vector3(Infinity, Infinity, Infinity),
         max = new Vector3(-Infinity, -Infinity, -Infinity);
@@ -124,6 +174,30 @@ export class ChallengeModels {
       visual.scaling.setAll(scale);
       // Native idols face +Z; the room entrance and default camera face their -Z side.
       if (shrineGod) visual.rotation.y = Math.PI;
+      if (isMega) {
+        await attachMegaprojectRig(
+          b.kind as MegaprojectKind,
+          visual,
+          -cx,
+          -min.y,
+          -cz,
+          this.scene,
+          this.shadow,
+          (sub) => this.loadPrototype(sub).catch(() => null),
+        );
+      } else if (hasLiveBuildingRig(b)) {
+        await attachBuildingRig(
+          b,
+          visual,
+          -cx,
+          -min.y,
+          -cz,
+          this.scene,
+          this.shadow,
+          (sub) => this.loadPrototype(sub).catch(() => null),
+        );
+      }
+      if (root.isDisposed() || this.scene.isDisposed) return true;
       for (const child of root.getChildren())
         if (child !== visual && !child.metadata?.keepDecor) child.dispose();
       return true;

@@ -14,7 +14,7 @@ export function useSoundscape(layer:Layer,night:boolean,quiet:boolean) {
     // eslint-disable-next-line react/react-compiler -- Browser preferences load after hydration so server and client markup agree.
     setValue(stored);player.configure(stored);
     player.visibility(document.hidden);
-    const gesture=(event:Event)=>{if(event.isTrusted)player.unlock();};
+    const gesture=(event:Event)=>{if(event.isTrusted){player.unlock();player.preloadEffects();}};
     const visible=()=>player.visibility(document.hidden);
     const hide=()=>player.visibility(true);
     const storage=(event:StorageEvent)=>{if(event.key===audioStorageKey()||event.key===null){const next=loadAudio();setValue(next);player.configure(next);}};

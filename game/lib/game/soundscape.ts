@@ -2,6 +2,20 @@ import { DEFAULT_AUDIO, normalizeAudio, type AudioSettings } from './audio-setti
 import type { Layer } from './content';
 
 export type AudioStatus = 'locked'|'loading'|'playing'|'muted'|'error'|'unsupported';
+export type ActionSoundKind =
+  | 'build'
+  | 'stone'
+  | 'click'
+  | 'tab'
+  | 'open'
+  | 'close'
+  | 'upgrade'
+  | 'coin'
+  | 'paper'
+  | 'seal'
+  | 'demolish'
+  | 'error';
+
 type Bus = 'music'|'ambience';
 export const AUDIO_TRACKS = {
   island:{url:'/audio/island-waltz.ogg',bus:'music'},
@@ -10,17 +24,55 @@ export const AUDIO_TRACKS = {
   night:{url:'/audio/shore-night.ogg',bus:'ambience'},
   vault:{url:'/audio/vault-air.ogg',bus:'ambience'},
 } as const;
+
+export const SFX_POOLS: Record<ActionSoundKind, readonly string[]> = {
+  build: ['/audio/sfx/build-1.ogg', '/audio/sfx/build-2.ogg', '/audio/sfx/build-3.ogg'],
+  stone: ['/audio/sfx/stone-1.ogg', '/audio/sfx/stone-2.ogg'],
+  click: ['/audio/sfx/click-1.ogg', '/audio/sfx/click-2.ogg', '/audio/sfx/click-3.ogg'],
+  tab: ['/audio/sfx/tab-1.ogg', '/audio/sfx/tab-2.ogg'],
+  open: ['/audio/sfx/open-1.ogg'],
+  close: ['/audio/sfx/close-1.ogg'],
+  upgrade: ['/audio/sfx/upgrade-1.ogg', '/audio/sfx/upgrade-2.ogg'],
+  coin: ['/audio/sfx/coin-1.ogg', '/audio/sfx/coin-2.ogg'],
+  paper: ['/audio/sfx/paper-1.ogg'],
+  seal: ['/audio/sfx/seal-1.ogg', '/audio/sfx/seal-2.ogg'],
+  demolish: ['/audio/sfx/demolish-1.ogg'],
+  error: ['/audio/sfx/error-1.ogg', '/audio/sfx/error-2.ogg'],
+};
+
+const SFX_SPEC: Record<ActionSoundKind, { gain: number; pitch: number; cooldown: number }> = {
+  build: { gain: 0.34, pitch: 0.06, cooldown: 0.09 },
+  stone: { gain: 0.36, pitch: 0.06, cooldown: 0.09 },
+  click: { gain: 0.24, pitch: 0.05, cooldown: 0.045 },
+  tab: { gain: 0.24, pitch: 0.04, cooldown: 0.05 },
+  open: { gain: 0.26, pitch: 0.03, cooldown: 0.08 },
+  close: { gain: 0.24, pitch: 0.03, cooldown: 0.08 },
+  upgrade: { gain: 0.36, pitch: 0.03, cooldown: 0.12 },
+  coin: { gain: 0.30, pitch: 0.05, cooldown: 0.08 },
+  paper: { gain: 0.30, pitch: 0.04, cooldown: 0.12 },
+  seal: { gain: 0.34, pitch: 0.03, cooldown: 0.12 },
+  demolish: { gain: 0.32, pitch: 0.05, cooldown: 0.10 },
+  error: { gain: 0.26, pitch: 0.03, cooldown: 0.12 },
+};
+
+const MAX_CONCURRENT_SFX = 6;
+
 type Track = keyof typeof AUDIO_TRACKS;
 export function sceneTracks(layer: Layer, night: boolean): Track[] {return layer==='underground'?['dungeon','vault']:['island',night?'night':'shore'];}
 type Voice = {source:AudioBufferSourceNode;gain:GainNode;retire?:ReturnType<typeof setTimeout>};
 
-/** Decoded loops run on the audio thread. No per-frame audio work in the simulation. */
+/** Decoded loops and curated CC0 SFX run on the audio thread. No per-frame audio work in the simulation. */
 export class Soundscape {
   private context?:AudioContext;
   private master?:GainNode;
   private compressor?:DynamicsCompressorNode;
   private buses?:Record<Bus|'effects',GainNode>;
   private buffers = new Map<Track,Promise<AudioBuffer>>();
+  private sfxPending = new Map<string,Promise<AudioBuffer>>();
+  private decodedSfx = new Map<string,AudioBuffer>();
+  private lastSfxIndex = new Map<ActionSoundKind,number>();
+  private lastEffectByKind = new Map<ActionSoundKind,number>();
+  private preloadedEffects = false;
   private voices = new Map<Track,Voice>();
   private effects = new Set<Voice>();
   private abort = new AbortController();
@@ -32,7 +84,6 @@ export class Soundscape {
   private unlocked=false;
   private disposed=false;
   private revision=0;
-  private lastEffect=-Infinity;
   private status:AudioStatus='locked';
 
   constructor(private notify:(status:AudioStatus)=>void=()=>{}, private createContext=()=>new AudioContext({sampleRate:32000})) {}
@@ -96,6 +147,35 @@ export class Soundscape {
     }
     return pending;
   }
+  private loadEffectBuffer(url:string) {
+    if(this.disposed||!this.context||this.decodedSfx.has(url))return Promise.resolve(this.decodedSfx.get(url));
+    let pending=this.sfxPending.get(url);
+    if(!pending){
+      pending=fetch(url,{signal:this.abort.signal}).then(response=>{
+        if(!response.ok)throw Error('SFX download failed');
+        return response.arrayBuffer();
+      }).then(data=>{
+        if(this.disposed||!this.context)throw Error('Audio disposed');
+        return this.context.decodeAudioData(data);
+      }).then(buf=>{
+        if(!this.disposed)this.decodedSfx.set(url,buf);
+        return buf;
+      }).catch(error=>{
+        this.sfxPending.delete(url);
+        throw error;
+      });
+      this.sfxPending.set(url,pending);
+    }
+    return pending;
+  }
+  /** Lazily warm the curated CC0 SFX pool after a trusted user gesture (~110 KB total). */
+  preloadEffects() {
+    if(this.disposed||this.preloadedEffects||this.silent()||!this.settings.effects||!this.context)return;
+    this.preloadedEffects=true;
+    for(const pool of Object.values(SFX_POOLS)){
+      for(const url of pool)void this.loadEffectBuffer(url).catch(()=>{});
+    }
+  }
   private async reconcile() {
     const rev=++this.revision;
     if(this.disposed||this.hidden)return;
@@ -128,21 +208,61 @@ export class Soundscape {
     }catch {if(!this.disposed&&rev===this.revision)this.report('error');}
   }
   private stopVoice(voice:Voice) {clearTimeout(voice.retire);try{voice.source.stop();}catch{/* Already ended. */}voice.source.disconnect();voice.gain.disconnect();}
-  playEffect(kind:'build'|'stone') {
+  private pickEffectUrl(kind:ActionSoundKind):string {
+    const pool=SFX_POOLS[kind];
+    if(pool.length<=1)return pool[0];
+    const prev=this.lastSfxIndex.get(kind)??-1;
+    let idx=Math.floor(Math.random()*pool.length);
+    if(idx===prev)idx=(idx+1)%pool.length;
+    this.lastSfxIndex.set(kind,idx);
+    return pool[idx];
+  }
+  private fallbackBuffer(ctx:AudioContext,kind:ActionSoundKind):AudioBuffer {
+    const length=kind==='stone'||kind==='click'||kind==='tab'?.08:.18;
+    const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*length),ctx.sampleRate);
+    const data=buffer.getChannelData(0);
+    let value=0;
+    for(let i=0;i<data.length;i++){
+      value=(value+(Math.random()*2-1)*.1)/1.03;
+      data[i]=value*(1-i/data.length);
+    }
+    return buffer;
+  }
+  playEffect(kind:ActionSoundKind) {
     if(this.disposed||this.hidden||this.silent()||!this.settings.effects)return;
     this.unlock();const ctx=this.context;
-    if(!ctx||ctx.state!=='running'||ctx.currentTime-this.lastEffect<.1)return;
-    this.lastEffect=ctx.currentTime;
-    const length=kind==='stone'?.09:.22,buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*length),ctx.sampleRate),data=buffer.getChannelData(0);
-    let value=0;for(let i=0;i<data.length;i++){value=(value+(Math.random()*2-1)*.1)/1.03;data[i]=value*(1-i/data.length);}
+    const spec=SFX_SPEC[kind];
+    if(!ctx||ctx.state!=='running')return;
+    const prevTime=this.lastEffectByKind.get(kind)??-Infinity;
+    if(ctx.currentTime-prevTime<spec.cooldown)return;
+    this.lastEffectByKind.set(kind,ctx.currentTime);
+
+    // Enforce bounded polyphony so rapid clicks never clip or accumulate voices
+    if(this.effects.size>=MAX_CONCURRENT_SFX){
+      const oldest=this.effects.values().next().value;
+      if(oldest){this.stopVoice(oldest);this.effects.delete(oldest);}
+    }
+
+    const url=this.pickEffectUrl(kind);
+    const decoded=this.decodedSfx.get(url);
+    if(!decoded)void this.loadEffectBuffer(url).catch(()=>{});
+
     const source=ctx.createBufferSource(),gain=ctx.createGain(),voice={source,gain};
-    source.buffer=buffer;gain.gain.value=.22;source.connect(gain);gain.connect(this.buses!.effects);this.effects.add(voice);
-    source.onended=()=>{source.disconnect();gain.disconnect();this.effects.delete(voice);};source.start();
+    source.buffer=decoded??this.fallbackBuffer(ctx,kind);
+    if(source.playbackRate){
+      source.playbackRate.value=1+(Math.random()*2-1)*spec.pitch;
+    }
+    const gainJitter=1+(Math.random()*2-1)*0.08;
+    gain.gain.value=(decoded?spec.gain:0.22)*gainJitter;
+    source.connect(gain);gain.connect(this.buses!.effects);this.effects.add(voice);
+    source.onended=()=>{source.disconnect();gain.disconnect();this.effects.delete(voice);};
+    source.start();
   }
   dispose() {
     if(this.disposed)return;this.disposed=true;this.revision++;this.abort.abort();
     this.voices.forEach(voice=>this.stopVoice(voice));this.voices.clear();
-    this.effects.forEach(voice=>this.stopVoice(voice));this.effects.clear();this.buffers.clear();
+    this.effects.forEach(voice=>this.stopVoice(voice));this.effects.clear();
+    this.buffers.clear();this.sfxPending.clear();this.decodedSfx.clear();
     Object.values(this.buses??{}).forEach(bus=>bus.disconnect());this.master?.disconnect();this.compressor?.disconnect();
     void this.context?.close().catch(()=>{});
   }
@@ -150,4 +270,4 @@ export class Soundscape {
 
 let active:Soundscape|undefined;
 export function installSoundscape(soundscape:Soundscape) {active=soundscape;return ()=>{if(active===soundscape)active=undefined;soundscape.dispose();};}
-export function playActionSound(kind:'build'|'stone') {active?.playEffect(kind);}
+export function playActionSound(kind:ActionSoundKind) {active?.playEffect(kind);}

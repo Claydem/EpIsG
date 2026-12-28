@@ -47,7 +47,7 @@ export function MentorPortrait({
             </clipPath>
           </defs>
           <image
-            href="/art/visitors-dwarfs.png"
+            href="/art/visitors-dwarfs.webp"
             width="1024"
             height="1024"
             clipPath={`url(#${id})`}

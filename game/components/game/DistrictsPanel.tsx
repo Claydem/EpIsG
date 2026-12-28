@@ -17,6 +17,7 @@ import {
 } from '@/lib/game/districts';
 import { canUpgrade, upgradePrice } from '@/lib/game/upgrades';
 import { BuildingArt } from './BuildingArt';
+import { actionSound, type ActionSoundKind } from '@/lib/game/action-sound';
 
 function formatBonusRows(id: DistrictId, level: number) {
   const tier = Math.max(0, level - 1);
@@ -118,7 +119,7 @@ export function DistrictsPanel({
   onBuild,
 }: {
   sim: Simulation;
-  act: (fn: () => unknown) => void;
+  act: (fn: () => unknown, sfx?: ActionSoundKind) => void;
   initialDistrict?: DistrictId;
   onLocate: (buildingId: number) => void;
   onBuild: (kind: BuildingKind) => void;
@@ -163,7 +164,10 @@ export function DistrictsPanel({
               aria-selected={active}
               aria-label={L(d.name.ru, d.name.en)}
               className={`district-tab ${active ? 'active' : ''} ${canUp ? 'ready' : ''}`}
-              onClick={() => setSelected(id)}
+              onClick={() => {
+                actionSound('tab');
+                setSelected(id);
+              }}
             >
               <div className="district-tab-head">
                 <span className="district-code">{d.code}</span>
@@ -228,7 +232,7 @@ export function DistrictsPanel({
                     type="button"
                     className="primary district-upgrade-btn"
                     disabled={!!issue}
-                    onClick={() => act(() => sim.upgradeDistrict(selected))}
+                    onClick={() => act(() => sim.upgradeDistrict(selected), 'upgrade')}
                   >
                     {L(`Повысить до уровня ${level + 1}`, `Raise to level ${level + 1}`)} · $
                     {req.cash.toLocaleString(locale)}

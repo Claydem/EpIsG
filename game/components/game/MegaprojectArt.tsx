@@ -1,8 +1,0 @@
-import type { BuildingKind } from '@/lib/game/content';
-export function MegaprojectArt({kind,className}:{kind:BuildingKind;className:string}) {
-  return <svg className={'building-art '+className} viewBox="0 0 160 130" aria-hidden="true"><path d="M12 95 79 119 151 88 84 65Z" fill="#697d64" stroke="#303f43" strokeWidth="3"/>
-    {kind==='neverland'?<><path d="M40 90C-12 42 33 20 84 34S163 93 116 105 57 63 40 90Z" fill="none" stroke="#a65b48" strokeWidth="6"/><path d="M58 95V48H105V95M51 93V49M111 95V49" stroke="#e8d6b2" strokeWidth="16"/><path d="m40 46 11-26 11 26m38 0 11-26 11 26M72 45l12-30 12 30" fill="#406286"/><path d="M78 94V73Q85 64 92 73V99" fill="#394855"/><circle cx="129" cy="77" r="20" fill="none" stroke="#e0ba6d" strokeWidth="4"/><path d="m112 67 33 21m-33 0 33-21m-17-10v41" stroke="#e0ba6d" strokeWidth="2"/></>:
-    kind==='atlantis'?<><ellipse cx="81" cy="93" rx="56" ry="18" fill="#46bac5" stroke="#e6d6b5" strokeWidth="6"/><path d="M47 92V43M114 90V38" stroke="#d9caac" strokeWidth="8"/><path d="M47 45c58 12-31 14 17 30s30 11 18 24M115 41c-43 20 36 22-4 47" fill="none" stroke="#d8aa55" strokeWidth="10"/><path d="m27 43 20-23 20 23m27-5 20-23 20 23" fill="#497c91"/><path d="M45 97q32-9 64 0" fill="none" stroke="#c3eff0" strokeWidth="2"/></>:
-    <><path d="M31 92a49 55 0 0 1 98 0Z" fill="#83b5a4" fillOpacity=".8" stroke="#ded7b4" strokeWidth="4"/><path d="M31 92h98M80 38v54M31 83h98M39 63h82M80 38C42 55 55 91 55 92m25-54c38 17 25 53 25 54" fill="none" stroke="#ded7b4" strokeWidth="2"/><path d="m48 91 13-37 13 37m5 0 16-34 16 34" fill="#467651"/><path d="M94 105a22 28 0 0 1 44 0Zm-76-4a22 28 0 0 1 44 0Z" fill="#93bcaa" stroke="#ded7b4" strokeWidth="3"/></>}
-  </svg>;
-}

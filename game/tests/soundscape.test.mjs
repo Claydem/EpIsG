@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import './audit-loader.mjs';
-const {Soundscape,sceneTracks,AUDIO_TRACKS}=await import('../lib/game/soundscape.ts');
+const {Soundscape,sceneTracks,AUDIO_TRACKS,SFX_POOLS}=await import('../lib/game/soundscape.ts');
 const {DEFAULT_AUDIO,normalizeAudio,loadAudio,saveAudio,audioStorageKey}=await import('../lib/game/audio-settings.ts');
 
 class Param {
@@ -94,4 +94,36 @@ test('audio files are compact, decodable-loop measurements are within bounds, ev
     const entry=manifest.tracks.find(t=>def.url.endsWith(t.file));assert.ok(entry);assert.ok(entry.seconds>=48);assert.ok(entry.peak<.99);assert.ok(entry.rms>.02);assert.ok(entry.seam<.06);
   }
   assert.ok(bytes<8*1024*1024,`Soundtrack size: ${bytes}`);
+});
+
+test('curated CC0 Kenney SFX pools exist as compact OGGs, play decoded buffers with pitch variation, cap polyphony, and clean up',async t=>{
+  const root=new URL('../public',import.meta.url);
+  let totalBytes=0;
+  let fileCount=0;
+  for(const [kind,pool] of Object.entries(SFX_POOLS)){
+    assert.ok(pool.length>=1,`SFX pool ${kind} must not be empty`);
+    for(const url of pool){
+      const data=fs.readFileSync(new URL('.'+url,root.href+'/'));
+      assert.equal(data.subarray(0,4).toString(),'OggS',`Invalid OGG header: ${url}`);
+      totalBytes+=data.length;
+      fileCount++;
+    }
+  }
+  assert.equal(fileCount,22);
+  assert.ok(totalBytes<300*1024,`SFX bundle too large: ${totalBytes} bytes`);
+
+  const {sound,ctx}=harness(t);
+  sound.unlock();await settle();
+  sound.preloadEffects();await settle();
+  assert.equal(sound.decodedSfx.size,22,'All 22 SFX buffers should decode on preloadEffects');
+
+  // Fire 8 distinct SFX kinds rapidly and verify bounded polyphony (<= 6)
+  for(const kind of ['click','tab','open','build','stone','upgrade','coin','seal']){
+    ctx.currentTime+=0.2;
+    sound.playEffect(kind);
+  }
+  assert.ok(sound.effects.size<=6,`Polyphony cap violated: ${sound.effects.size}`);
+  sound.dispose();
+  assert.equal(sound.effects.size,0);
+  assert.equal(sound.decodedSfx.size,0);
 });

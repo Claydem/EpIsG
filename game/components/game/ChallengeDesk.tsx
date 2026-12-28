@@ -27,6 +27,7 @@ import {
 import { BuildingArt } from './BuildingArt';
 import { ChallengeArt } from './ChallengeArt';
 import { RecoveryPanel } from './RecoveryPanel';
+import { actionSound, type ActionSoundKind } from '@/lib/game/action-sound';
 import '@/app/challenge.css';
 
 const cash = (n: number) => '$' + Math.round(n).toLocaleString(getLocale());
@@ -42,7 +43,7 @@ export function ChallengeDesk({
   sim: Simulation;
   open: boolean;
   onClose: () => void;
-  act: (fn: () => unknown) => void;
+  act: (fn: () => unknown, sfx?: ActionSoundKind) => void;
   initialTab?: string;
   onFastForward?: () => void;
 }) {
@@ -105,7 +106,7 @@ export function ChallengeDesk({
       .map((a) => (
         <article className="news-story" key={a.id}>
           <ChallengeArt
-            sheet="newspaper-illustrations-v1.png"
+            sheet="newspaper-illustrations-v1.webp"
             index={a.plate}
           />
           <h3>{copy(a.headline)}</h3>
@@ -148,7 +149,10 @@ export function ChallengeDesk({
               <button
                 key={id}
                 className={tab === id ? 'active' : ''}
-                onClick={() => setTab(id)}
+                onClick={() => {
+                  actionSound(id === 'daily' ? 'paper' : 'tab');
+                  setTab(id);
+                }}
               >
                 {label}
                 {id === 'press' && active.length > 0 ? (
@@ -502,7 +506,7 @@ export function ChallengeDesk({
               </span>
               <button
                 disabled={c.taxDebt <= 0 || s.cash < c.taxDebt}
-                onClick={() => act(() => sim.payTaxes())}
+                onClick={() => act(() => sim.payTaxes(), 'coin')}
               >
                 {L('Оплатить', 'Pay')}
               </button>
@@ -531,7 +535,7 @@ export function ChallengeDesk({
             {active.map((i) => (
               <article className="investigation-card" key={i.id}>
                 <ChallengeArt
-                  sheet="journalists-v1.png"
+                  sheet="journalists-v1.webp"
                   index={i.reporter}
                 />
                 <section>
@@ -554,7 +558,7 @@ export function ChallengeDesk({
                   <div className="desk-actions">
                     <button
                       disabled={i.bribeTried || s.cash < i.bribePrice}
-                      onClick={() => act(() => sim.bribeJournalist(i.id))}
+                      onClick={() => act(() => sim.bribeJournalist(i.id), 'coin')}
                     >
                       {L('Соглашение', 'Offer a deal')} {cash(i.bribePrice)}{' '}
                       · {Math.round(investigationChance(sim, i) * 100)}%
@@ -565,7 +569,7 @@ export function ChallengeDesk({
                         !sim.operational('pressCenter') ||
                         s.cash < 500
                       }
-                      onClick={() => act(() => sim.pressBriefing(i.id))}
+                      onClick={() => act(() => sim.pressBriefing(i.id), 'paper')}
                     >
                       {L('Брифинг', 'Briefing')} $500
                     </button>
@@ -646,7 +650,7 @@ export function ChallengeDesk({
                         disabled={
                           !sim.operational('newsOffice') || s.cash < p.cost
                         }
-                        onClick={() => act(() => sim.buyPublisher(p.id))}
+                        onClick={() => act(() => sim.buyPublisher(p.id), 'coin')}
                       >
                         {L(
                           'Присоединить к Island Daily',
@@ -759,7 +763,7 @@ export function ChallengeDesk({
               </div>
               <ChallengeArt
                 className="weather-illustration"
-                sheet="newspaper-illustrations-v1.png"
+                sheet="newspaper-illustrations-v1.webp"
                 index={2}
               />
             </div>
@@ -774,7 +778,7 @@ export function ChallengeDesk({
                   </span>
                   <button
                     disabled={(b.repairUntil ?? 0) > s.tick}
-                    onClick={() => act(() => sim.repair(b.id))}
+                    onClick={() => act(() => sim.repair(b.id), 'build')}
                   >
                     {(b.repairUntil ?? 0) > s.tick
                       ? L('Ремонт', 'Repairing')
@@ -858,11 +862,13 @@ export function ChallengeDesk({
                               disabled={!!issue}
                               title={issue ? t(issue) : undefined}
                               onClick={() =>
-                                act(() =>
-                                  sim.invokeGod(
-                                    key as PactKind,
-                                    p.target ? (chosen?.id ?? null) : null,
-                                  ),
+                                act(
+                                  () =>
+                                    sim.invokeGod(
+                                      key as PactKind,
+                                      p.target ? (chosen?.id ?? null) : null,
+                                    ),
+                                  'seal',
                                 )
                               }
                             >

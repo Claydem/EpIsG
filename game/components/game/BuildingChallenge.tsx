@@ -12,6 +12,7 @@ import {
   serviceCapacity, serviceDuration,
 } from '@/lib/game/upgrades';
 import { GODS } from '@/lib/game/deities';
+import type { ActionSoundKind } from '@/lib/game/action-sound';
 export function BuildingChallenge({
   sim,
   b,
@@ -20,7 +21,7 @@ export function BuildingChallenge({
 }: {
   sim: Simulation;
   b: Building;
-  act: (fn: () => unknown) => void;
+  act: (fn: () => unknown, sfx?: ActionSoundKind) => void;
   highlight?: boolean;
 }) {
   'use no memo';
@@ -44,7 +45,7 @@ export function BuildingChallenge({
             sim.state.cash <
             CATALOG.sealedEntrance.cost - CATALOG.entrance.cost
           }
-          onClick={() => act(() => sim.sealEntrance(b.id))}
+          onClick={() => act(() => sim.sealEntrance(b.id), 'stone')}
         >
           {L('Герметизировать вход', 'Seal this entrance')} · $
           {CATALOG.sealedEntrance.cost - CATALOG.entrance.cost}
@@ -57,8 +58,10 @@ export function BuildingChallenge({
             value={b.god ?? 'cthulhu'}
             disabled={sim.statueFollowers(b.id).length > 0}
             onChange={(e) =>
-              act(() =>
-                sim.setStatueGod(b.id, e.target.value as keyof typeof GODS),
+              act(
+                () =>
+                  sim.setStatueGod(b.id, e.target.value as keyof typeof GODS),
+                'seal',
               )
             }
           >
@@ -84,7 +87,7 @@ export function BuildingChallenge({
               <button
                 key={branch}
                 disabled={sim.state.essence < upgradePrice(b)}
-                onClick={() => act(() => sim.upgrade(b.id, branch))}
+                onClick={() => act(() => sim.upgrade(b.id, branch), 'upgrade')}
               >
                 <span>{t(UPGRADE_BRANCHES[branch])} +{Math.round(range.min * 100)}–{Math.round(range.max * 100)}%</span>
                 {b.kind === 'casino' && branch === 'quality' && <small>{L('Цена посещения', 'Visit fee')}: ${b.price} → ${Math.min(100, Math.ceil(b.price * (1 + range.min)))}–${Math.min(100, Math.ceil(b.price * (1 + range.max)))}</small>}
@@ -117,7 +120,7 @@ export function BuildingChallenge({
           </strong>
           <button
             disabled={(b.repairUntil ?? 0) > sim.state.tick}
-            onClick={() => act(() => sim.repair(b.id))}
+            onClick={() => act(() => sim.repair(b.id), 'build')}
           >
             {(b.repairUntil ?? 0) > sim.state.tick
               ? L('Идёт ремонт', 'Repair in progress')

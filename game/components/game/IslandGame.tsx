@@ -1,5 +1,5 @@
 'use client';
-import {actionSound} from '@/lib/game/action-sound';
+import { actionSound, type ActionSoundKind } from '@/lib/game/action-sound';
 import { SoundSettings } from './SoundSettings';
 import { useSoundscape } from './useSoundscape';
 import { PracticeSelector } from './PracticeSelector';
@@ -229,8 +229,11 @@ export default function IslandGame() {
   const cinematic = useRef<string | null>(null);
   const [collapseArchive, setCollapseArchive] = useState<string | null>(null);
   const refresh = () => redraw((v) => v + 1);
-  const notify = (text: string, bad = false) => setToast({ text, bad });
-  const act = (fn: () => unknown) => {
+  const notify = (text: string, bad = false) => {
+    if (bad) actionSound('error');
+    setToast({ text, bad });
+  };
+  const act = (fn: () => unknown, sfx?: ActionSoundKind) => {
     const result = fn();
     if (typeof result === 'string') notify(result, true);
     else if (result === false)
@@ -238,6 +241,7 @@ export default function IslandGame() {
         'Сейчас это действие недоступно. Проверьте условия и бюджет.',
         true,
       );
+    else if (sfx) actionSound(sfx);
     if (renderer.current && renderer.current.profile !== sim.current.worldProfile) {
       renderer.current.setWorld(sim.current.worldProfile);
       renderer.current.setLayer(layer,sim.current.state.buildings);
@@ -461,7 +465,7 @@ export default function IslandGame() {
           if(menuRef.current)return;
           const result=sim.current.reclaimArea(x,z,r.reclaimSize);
           if(typeof result==='string')notify(result,true);
-          else {r.setWorld(sim.current.worldProfile);r.sync(sim.current.state.buildings);}
+          else {actionSound('stone');r.setWorld(sim.current.worldProfile);r.sync(sim.current.state.buildings);}
           refresh();
         };
         r.onCell = (x, z) => {
@@ -471,6 +475,7 @@ export default function IslandGame() {
             const id=r.movingId, error=sim.current.relocate(id,x,z,rotation.current);
             if(error)notify(error,true);
             else {
+              actionSound(r.layer === 'underground' ? 'stone' : 'build');
               r.setTool(null);setTool(null);r.sync(sim.current.state.buildings);
               setSelected(id);r.select(sim.current.state.buildings.find(b=>b.id===id));
               notify(L('Постройка перенесена.', 'Building moved.'));
@@ -493,7 +498,7 @@ export default function IslandGame() {
             )
               notify(result.error ?? 'Не удалось построить', true);
           } else {
-            actionSound('build');
+            actionSound(r.layer === 'underground' ? 'stone' : 'build');
             if(r.tool==='statue' && result.id)sim.current.setStatueGod(result.id,statueGod.current);
             r.sync(sim.current.state.buildings);
             if (r.tool !== 'path') {
@@ -707,6 +712,7 @@ export default function IslandGame() {
     setTool(kind);
     setShop(false);
     setCategory(d.category);
+    actionSound('click');
     renderer.current?.setTool(kind);
     const cell = suggestedCell(sim.current, kind);
     renderer.current?.setGuideCell(cell, kind);
@@ -739,6 +745,7 @@ export default function IslandGame() {
     setShop(false);
     setTool(null);
     setSelected(null);
+    actionSound(next === 'underground' ? 'stone' : 'open');
     renderer.current?.setLayer(next, s.buildings);
   };
   const openWindow = (name: WindowName) => {
@@ -756,6 +763,13 @@ export default function IslandGame() {
       notify(lockedReason(FEATURE_STAGE[feature]), true);
       return;
     }
+    actionSound(
+      name === 'club' || name === 'vip' || name === 'community'
+        ? 'seal'
+        : name === 'news'
+          ? 'paper'
+          : 'open',
+    );
     setWindow(name);
     setShop(false);
     setTool(null);
@@ -847,6 +861,7 @@ export default function IslandGame() {
       notify(result, true);
       return;
     }
+    actionSound('seal');
     previousSpeed.current = speed.current;
     speed.current = 0;
     refresh();
@@ -1018,7 +1033,7 @@ export default function IslandGame() {
       }
       return;
     }
-    act(() => sim.current.claimMission());
+    act(() => sim.current.claimMission(), 'coin');
     notify(
       s.mission >= (isCampaign(s) ? LAST_MISSION : 9)
         ? 'Кампания завершена. Остров открыт для свободного развития.'
@@ -1289,12 +1304,17 @@ export default function IslandGame() {
             saved={backupFailed ? L('без копии', 'no backup') : saved}
             guided={guided}
             onSpeed={(v) => {
+              actionSound('tab');
               speed.current = v;
               refresh();
             }}
-            onMenu={() => void showMenu()}
+            onMenu={() => {
+              actionSound('open');
+              void showMenu();
+            }}
             onOpenWindow={(w) => openWindow(w)}
             onOpenDaily={(tab) => {
+              actionSound('paper');
               setDeskSection(tab);
               setDeskOpen(true);
               setShop(false);
@@ -1311,7 +1331,10 @@ export default function IslandGame() {
             layer={layer}
             guided={guided}
             onToggleShop={toggleShopDock}
-            onToggleSectorDrawer={() => setSectorDrawer((v) => !v)}
+            onToggleSectorDrawer={() => {
+              actionSound('tab');
+              setSectorDrawer((v) => !v);
+            }}
             onSelectDistrict={(id) => {
               setFocusedDistrict(id);
               openWindow('districts');
@@ -1341,6 +1364,7 @@ export default function IslandGame() {
             rewardLabel={briefingRewardLabel}
             act={act}
             onOpenDesk={(tab) => {
+              actionSound('paper');
               setDeskSection(tab);
               setDeskOpen(true);
               setShop(false);
@@ -1581,7 +1605,7 @@ export default function IslandGame() {
                 const error=sim.current.relocate(b.id,b.x,b.z,(b.rotation+1)%4);
                 if(!error) {renderer.current?.sync(s.buildings);renderer.current?.select(b);}
                 return error;
-              })}><RotateCcw size={16}/>{L('Повернуть', 'Rotate')} 90°</button>
+              }, 'tab')}><RotateCcw size={16}/>{L('Повернуть', 'Rotate')} 90°</button>
             </div>
             <BuildingChallenge
               sim={sim.current}
@@ -1596,6 +1620,7 @@ export default function IslandGame() {
                   const err = sim.current.remove(b.id);
                   if (err) notify(err, true);
                   else {
+                    actionSound('demolish');
                     renderer.current?.sync(s.buildings);
                     renderer.current?.select();
                     setSelected(null);
@@ -1635,7 +1660,7 @@ export default function IslandGame() {
               {renderer.current?.movingId !== null && renderer.current?.movingId !== undefined ? L('Перенос без оплаты', 'Move at no cost') : money(sim.current.buildCost(tool))} · {CATALOG[tool].size}×
               {CATALOG[tool].size}
             </span>
-            <button onClick={() => {rotation.current=(rotation.current+1)%4;renderer.current?.setPlacementRotation(rotation.current);refresh();}}>
+            <button onClick={() => {actionSound('tab');rotation.current=(rotation.current+1)%4;renderer.current?.setPlacementRotation(rotation.current);refresh();}}>
               <RotateCcw size={16}/> {rotation.current*90}° <kbd>R</kbd>
             </button>
             <button
@@ -1656,6 +1681,7 @@ export default function IslandGame() {
             <button
               aria-label="Отменить строительство"
               onClick={() => {
+                actionSound('close');
                 setTool(null);
                 renderer.current?.setTool(null);
               }}
@@ -1701,14 +1727,15 @@ export default function IslandGame() {
             guided={guided}
             onChangeLayer={changeLayer}
             onChooseRoom={chooseRoom}
-            onSetShopMode={setShopMode}
-            onSetCategory={setCategory}
-            onSetShopDistrict={setShopDistrict}
+            onSetShopMode={(m) => { actionSound('tab'); setShopMode(m); }}
+            onSetCategory={(c) => { actionSound('tab'); setCategory(c); }}
+            onSetShopDistrict={(d) => { actionSound('tab'); setShopDistrict(d); }}
             onSelectBuilding={(kind, god) => {
               if (god) statueGod.current = god;
               chooseTool(kind);
             }}
             onCloseShop={() => {
+              actionSound('close');
               setShop(false);
               setTool(null);
               renderer.current?.setTool(null);
@@ -1719,7 +1746,7 @@ export default function IslandGame() {
         <Dialog
           open={!!windowName}
           onOpenChange={(open) => {
-            if(!open){if(s.mini)finishOperation(true);setWindow(null);}
+            if(!open){actionSound('close');if(s.mini)finishOperation(true);setWindow(null);}
           }}
         >
           <DialogContent
@@ -1843,7 +1870,7 @@ export default function IslandGame() {
                   <button
                     className={guided('hire', 'secondary')}
                     disabled={!unlocked('management') || s.cash < 250 || s.staff >= (sim.current.worldProfile === 'legacy' ? 20 : 80)}
-                    onClick={() => act(() => sim.current.hire())}
+                    onClick={() => act(() => sim.current.hire(), 'coin')}
                   >
                     Нанять · $250
                   </button>
@@ -1879,7 +1906,7 @@ export default function IslandGame() {
                 {s.cash < 1000 && !s.bailout && (
                   <button
                     className="secondary"
-                    onClick={() => act(() => sim.current.rescue())}
+                    onClick={() => act(() => sim.current.rescue(), 'coin')}
                     disabled={['rebuild','endless'].includes(s.challenge.campaign.phase) && s.cash >= 0}
                   >
                     {['rebuild','endless'].includes(s.challenge.campaign.phase)
@@ -1915,7 +1942,7 @@ export default function IslandGame() {
                         role="tab"
                         aria-selected={vipFilter === 'all'}
                         className={vipFilter === 'all' ? 'active' : ''}
-                        onClick={() => setVipFilter('all')}
+                        onClick={() => { actionSound('tab'); setVipFilter('all'); }}
                       >
                         {L(`Все (${VIP_IDS.length})`, `All (${VIP_IDS.length})`)}
                       </button>
@@ -1924,7 +1951,7 @@ export default function IslandGame() {
                         role="tab"
                         aria-selected={vipFilter === 'ready'}
                         className={vipFilter === 'ready' ? 'active' : ''}
-                        onClick={() => setVipFilter('ready')}
+                        onClick={() => { actionSound('tab'); setVipFilter('ready'); }}
                       >
                         {L(`Доступные (${readyCount})`, `Ready (${readyCount})`)}
                       </button>
@@ -1933,7 +1960,7 @@ export default function IslandGame() {
                         role="tab"
                         aria-selected={vipFilter === 'member'}
                         className={vipFilter === 'member' ? 'active' : ''}
-                        onClick={() => setVipFilter('member')}
+                        onClick={() => { actionSound('tab'); setVipFilter('member'); }}
                       >
                         {L(`В совете (${memberCount})`, `Members (${memberCount})`)}
                       </button>
@@ -2067,7 +2094,7 @@ export default function IslandGame() {
                                   className={guided(`invite-${id}`, 'secondary')}
                                   disabled={!!issue}
                                   title={issue ?? undefined}
-                                  onClick={() => act(() => sim.current.invite(id))}
+                                  onClick={() => act(() => sim.current.invite(id), 'seal')}
                                 >
                                   {L(
                                     `Пригласить · $${v.cost} + ${v.influenceCost} влияния`,

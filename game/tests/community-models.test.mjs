@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import './audit-loader.mjs';
 import {
   NullEngine,
@@ -10,10 +11,17 @@ import {
   Color3,
   GlowLayer,
 } from '@babylonjs/core';
+import { LoadAssetContainerAsync, PBRMaterial } from '../lib/game/babylon.ts';
 const { OrderModels } = await import('../lib/game/order-models.ts');
-const { createBuildingModel } = await import('../lib/game/building-models.ts');
+const { ChallengeModels } = await import('../lib/game/challenge-models.ts');
 const { buildingCenter } = await import('../lib/game/transport.ts');
 const { roomCapacity } = await import('../lib/game/community-layout.ts');
+
+async function localBabylonLoader(url, targetScene) {
+  const file = new URL('../public' + url, import.meta.url);
+  const raw = await readFile(file, 'utf8');
+  return LoadAssetContainerAsync('data:' + raw, targetScene, { pluginExtension: '.babylon' });
+}
 function workshop(scene) {
   const materials = new Map(),
     w = {
@@ -84,17 +92,17 @@ function workshop(scene) {
   return w;
 }
 
-test('quarters have six visible beds and finite geometry inside their footprint', () => {
+test('quarters Cycles-baked 3D PBR model has finite geometry inside its footprint', async () => {
   const engine = new NullEngine();
   try {
     const scene = new Scene(engine),
-      root = new TransformNode('quarters', scene);
-    createBuildingModel(workshop(scene), root, 'quarters', 4);
-    assert.equal(
-      root.getChildMeshes().filter((m) => m.name === 'mattress').length,
-      6,
-    );
-    for (const mesh of root.getChildMeshes()) {
+      root = new TransformNode('quarters', scene),
+      models = new ChallengeModels(scene, { addShadowCaster() {} }, localBabylonLoader);
+    assert.equal(await models.attach({ id: 1, kind: 'quarters', layer: 'underground', level: 1 }, root, 4), true);
+    const heroParts = root.getChildMeshes().filter((m) => m.name === 'challenge-part');
+    assert.equal(heroParts.length, 1);
+    assert.ok(heroParts[0].material instanceof PBRMaterial);
+    for (const mesh of heroParts) {
       mesh.computeWorldMatrix(true);
       const b = mesh.getBoundingInfo().boundingBox;
       assert.ok(
@@ -162,7 +170,7 @@ test('followers move to assigned rooms, stay individually pickable, and repeated
   }
 });
 
-test('capacity upgrades add visible bunks and separate resting occupants', () => {
+test('capacity upgrades separate resting occupants across vertical bunks', () => {
   const engine = new NullEngine();
   try {
     const scene = new Scene(engine),
@@ -179,14 +187,8 @@ test('capacity upgrades add visible bunks and separate resting occupants', () =>
         { branch: 'capacity', gain: 0.24 },
       ],
     };
-    const capacity = roomCapacity(quarters),
-      root = new TransformNode('expanded-quarters', scene);
-    createBuildingModel(w, root, 'quarters', 4, 3, capacity);
+    const capacity = roomCapacity(quarters);
     assert.equal(capacity, 9);
-    assert.equal(
-      root.getChildMeshes().filter((m) => m.name === 'mattress').length,
-      capacity,
-    );
     const shadows = new Set(),
       models = new OrderModels(w, {
         addShadowCaster: (m) => shadows.add(m),

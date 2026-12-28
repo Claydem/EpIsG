@@ -74,10 +74,11 @@ test('each installed deity has a distinct carved prototype and shares it across 
       const hero = pieces[0];
       assert.ok(hero.getTotalVertices() > 10000, god + ' high-detail sculpted vertices');
       assert.equal(hero.material?.name, `deity_${god}_baked_hero`);
-      assert.equal(hero.material.diffuseTexture?.name, `deity-${god}-albedo.webp`);
+      assert.equal(hero.material.albedoTexture?.name, `deity-${god}-albedo.webp`);
       assert.equal(hero.material.bumpTexture?.name, `deity-${god}-normal.webp`);
-      assert.equal(hero.material.specularTexture?.name, `deity-${god}-spec.webp`);
+      assert.equal(hero.material.reflectivityTexture?.name, `deity-${god}-spec.webp`);
       assert.equal(hero.material.emissiveTexture?.name, `deity-${god}-emissive.webp`);
+      assert.equal(hero.material.enableSpecularAntiAliasing, true);
       assert.ok(pieces.every(mesh => mesh.isPickable && mesh.metadata.building === 1));
     }
     scene.dispose();

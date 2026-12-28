@@ -220,14 +220,22 @@ export class IslandTerrainPlugin extends MaterialPluginBase {
             float cloudCover = islFbm(cloudUv + vec2(islFbm(cloudUv * 1.6) * 0.55, -0.35));
             float cloudShadow = smoothstep(0.52 - uCloudStorm * 0.16, 0.80 - uCloudStorm * 0.12, cloudCover);
             float cloudDim = mix(1.0, 1.0 - (0.19 + uCloudStorm * 0.14) * uCloudDaylight, cloudShadow);
-            baseColor.rgb = splatCol * (0.94 + 0.14 * macroA) * cloudDim;
+
+            // Dynamic rain wetness during coastal storms: dampened albedo + glossy rain-puddle patches
+            float rainPuddle = smoothstep(0.54, 0.80, islFbm(wp * 0.21 + vec2(macroA * 1.1, -macroB * 0.9))) * (1.0 - smoothstep(0.14, 0.34, slope));
+            float stormWet = uCloudStorm * (0.14 + rainPuddle * 0.16);
+            vec3 finalCol = splatCol * (0.94 + 0.14 * macroA) * cloudDim * (1.0 - stormWet);
+            // Cool sky-bounced puddle reflection sheen on flat rain-slick terrain during storms
+            float puddleGlint = rainPuddle * uCloudStorm * (0.12 + 0.20 * uCloudDaylight);
+            finalCol += vec3(0.28, 0.36, 0.44) * puddleGlint;
+            baseColor.rgb = finalCol;
 
             // Blend tangent-space normals into world normalW via Gram-Schmidt tangent frame
             vec3 mN = texture2D(uMeadowNrm, uvM1).xyz * 2.0 - 1.0;
             vec3 cN = texture2D(uCliffNrm, uvC1).xyz * 2.0 - 1.0;
             vec3 sN = texture2D(uSandNrm, uvS1).xyz * 2.0 - 1.0;
             vec3 blendedN = mix(mix(mN, cN, cliffW), sN, sandW * (1.0 - cliffW * 0.65));
-            float nStrength = mix(mix(0.42, 0.92, cliffW), 0.22, sandW);
+            float nStrength = mix(mix(0.42, 0.92, cliffW), 0.22, sandW) * (1.0 - rainPuddle * uCloudStorm * 0.72);
 
             vec3 T = normalize(vec3(1.0, 0.0, 0.0) - geomN * geomN.x);
             vec3 B = normalize(cross(geomN, T));
@@ -238,7 +246,7 @@ export class IslandTerrainPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: `
         #ifdef ISLAND_TERRAIN_PBR
           if (uSurfaceReady > 0.5) {
-            // Subtle glossy sheen on wet shoreline sand only; keep grass & limestone natural matte
+            // Subtle glossy sheen on wet shoreline sand & rain-soaked storm surfaces
             float wetLip = 1.0 - smoothstep(0.05, 0.26, vPositionW.y);
             baseAmbientColor *= mix(1.0, 0.94, wetLip);
           }
@@ -269,11 +277,17 @@ export class IslandTerrainPlugin extends MaterialPluginBase {
  */
 export function createMediterraneanRoadMaterial(scene: Scene): {
   material: StandardMaterial;
+  setWetness: (storm: number) => void;
   dispose: () => void;
 } {
+  const dryDiffuse = Color3.FromHexString('#dfd6c2');
+  const wetDiffuse = Color3.FromHexString('#a39f9a');
+  const drySpec = new Color3(0.06, 0.055, 0.048);
+  const wetSpec = new Color3(0.44, 0.48, 0.54);
+
   const mat = new StandardMaterial('island-road-mat', scene);
-  mat.diffuseColor = Color3.FromHexString('#dfd6c2');
-  mat.specularColor = new Color3(0.06, 0.055, 0.048);
+  mat.diffuseColor = dryDiffuse.clone();
+  mat.specularColor = drySpec.clone();
   mat.specularPower = 36;
   mat.maxSimultaneousLights = 8;
 
@@ -304,8 +318,20 @@ export function createMediterraneanRoadMaterial(scene: Scene): {
     mat.bumpTexture.level = 0.85;
   }
 
+  let lastWet = -1;
+  const setWetness = (storm: number) => {
+    const w = Math.max(0, Math.min(1, storm));
+    if (Math.abs(w - lastWet) < 0.01) return;
+    lastWet = w;
+    Color3.LerpToRef(dryDiffuse, wetDiffuse, w, mat.diffuseColor);
+    Color3.LerpToRef(drySpec, wetSpec, w, mat.specularColor);
+    mat.specularPower = 36 + w * 56;
+    if (mat.bumpTexture) mat.bumpTexture.level = 0.85 - w * 0.25;
+  };
+
   return {
     material: mat,
+    setWetness,
     dispose: () => {
       albedo?.dispose();
       normal?.dispose();

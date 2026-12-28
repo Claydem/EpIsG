@@ -48,6 +48,7 @@ uniform float time;
 uniform vec3 eye;
 uniform sampler2D coastline;
 uniform vec4 coastWindow;
+uniform float linearOutput;
 ${atmosphereGLSL}
 ${geography}
 float fbm(vec2 p){
@@ -142,9 +143,19 @@ void main(){
   vec3 glintColor=mix(vec3(.34,.48,.72),mix(vec3(1.,.93,.74),vec3(1.,.64,.36),twilight),daylight);
   color+=glintColor*(tightGlint*.92+broadGlint*.22)*(1.0-storm*.78)*(1.0-foam*.55)*(1.0-cMask*0.65);
 
+  // Subtle nocturnal coastal lantern & resort warm shimmer rippling near the island shoreline
+  float nightAmt=1.0-smoothstep(0.08,0.55,daylight);
+  if(nightAmt>0.01){
+    float nearShore=exp(-max(0.0,coast)*0.28)*smoothstep(-0.3,0.4,coast);
+    float rippleStreak=pow(clamp(0.5+0.5*sin(p.x*1.65+p.y*1.25+time*2.1+rA*4.2),0.0,1.0),4.5);
+    float shoreWarm=nearShore*(0.24+0.76*rippleStreak)*nightAmt*(1.0-foam*0.65);
+    color+=vec3(1.0,0.68,0.28)*shoreWarm*0.28;
+  }
+
   // Atmospheric horizon blend
   float haze=1.0-exp(-dist*.0017);
   color=mix(color,skyHorizon(normalize(vec3(p-eye.xz,0.015).xzy))*mix(vec3(1.),vec3(.65,.71,.79),storm),haze*.46);
+  if(linearOutput>0.5)color=pow(max(color,vec3(0.0)),vec3(2.2));
   gl_FragColor=vec4(color,1.0);
 }`,
     },
@@ -156,7 +167,7 @@ void main(){
         'world',
         'worldViewProjection',
         'time',
-        'eye', 'coastWindow',
+        'eye', 'coastWindow', 'linearOutput',
       ],
       samplers:['coastline'],
     },
@@ -166,6 +177,7 @@ void main(){
   material.setFloat('daylight', 1);
   material.setFloat('twilight', 0);
   material.setFloat('storm', 0);
+  material.setFloat('linearOutput', 0);
   material.setVector3('sunDirection', new Vector3(-.4,1,-.25));
   const mesh = MeshBuilder.CreateGround(
     'ocean',
@@ -211,6 +223,7 @@ export function createBedrock(scene: Scene, profile: WorldProfile = 'legacy') {
 varying vec3 vWorld;
 uniform float time;
 uniform vec3 lightPos;
+uniform float linearOutput;
 uniform sampler2D floorAlbedo;
 uniform sampler2D floorNormal;
 uniform sampler2D floorRoughness;
@@ -295,12 +308,14 @@ void main(){
   vec3 color=mix(floorCol,abyssCol,abyssMask);
   // Preserve clear vision across the entire cavern while softly misting the outer abyss
   float vignette=1.0-smoothstep(28.0,64.0,length(p)/islandScale)*0.62;
-  gl_FragColor=vec4(color*vignette,1.0);
+  vec3 outCol=color*vignette;
+  if(linearOutput>0.5)outCol=pow(max(outCol,vec3(0.0)),vec3(2.2));
+  gl_FragColor=vec4(outCol,1.0);
 }`,
     },
     {
       attributes: ['position'],
-      uniforms: ['islandScale', 'reclaimedCoast', 'world', 'worldViewProjection', 'time', 'lightPos'],
+      uniforms: ['islandScale', 'reclaimedCoast', 'world', 'worldViewProjection', 'time', 'lightPos', 'linearOutput'],
       samplers: ['floorAlbedo', 'floorNormal', 'floorRoughness', 'rockAlbedo'],
     },
   );
@@ -317,6 +332,7 @@ void main(){
   material.setTexture('floorRoughness', loadTile('/art/underground/cavern-floor-roughness.webp'));
   material.setTexture('rockAlbedo', loadTile('/art/underground/cavern-rock-albedo.webp'));
   material.setFloat('time', 0);
+  material.setFloat('linearOutput', 0);
   material.setVector3('lightPos', new Vector3(0, 14, 0));
   material.setFloat('islandScale', baseScale(profile));
   material.setFloats('reclaimedCoast', Array.from({length:12},(_,i)=>(reclamationMask(profile)>>i)&1));

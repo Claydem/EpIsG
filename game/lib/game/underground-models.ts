@@ -28,6 +28,7 @@ import {
   type ShadowGenerator,
 } from './babylon.ts';
 import { getBuildingShaderBank } from './building-shaders.ts';
+import { upgradeContainerBakedHeroesToPBR } from './lighting-pipeline.ts';
 import { islandRadius, world, type WorldProfile } from './world.ts';
 import { createRoomFloor, roomPortal } from './expansion-visual.ts';
 import type { DungeonRoom } from './expansion.ts';
@@ -75,8 +76,6 @@ function createWallFlame(
 }
 
 export class UndergroundModels {
-  private fallbackMat: StandardMaterial | null = null;
-  private fallbackCrystalMat: StandardMaterial | null = null;
   private chamberFloorMat: StandardMaterial | null = null;
   private chamberWallMat: StandardMaterial | null = null;
   private templates = new Map<ProtoKey, Mesh>();
@@ -96,57 +95,9 @@ export class UndergroundModels {
     private scene: Scene,
     private shadow?: ShadowGenerator,
   ) {
-    this.buildFallbackPrototypes();
     if (typeof window !== 'undefined' && typeof fetch === 'function') {
       void this.loadBakedPack();
     }
-  }
-
-  private buildFallbackPrototypes(): void {
-    const stone = new StandardMaterial('ug-fallback-stone', this.scene);
-    stone.diffuseColor = Color3.FromHexString('#1e1929').toLinearSpace();
-    stone.specularColor = new Color3(0.18, 0.16, 0.24);
-    stone.specularPower = 26;
-    this.fallbackMat = stone;
-
-    const crystal = new StandardMaterial('ug-fallback-crystal', this.scene);
-    crystal.diffuseColor = Color3.FromHexString('#9246d8').toLinearSpace();
-    crystal.emissiveColor = Color3.FromHexString('#7a2ec8').scale(0.62);
-    this.fallbackCrystalMat = crystal;
-
-    const make = (key: ProtoKey, mesh: Mesh, mat: StandardMaterial) => {
-      mesh.material = mat;
-      mesh.isVisible = false;
-      mesh.isPickable = false;
-      mesh.receiveShadows = true;
-      mesh.setEnabled(true);
-      this.templates.set(key, mesh);
-    };
-
-    const c0 = MeshBuilder.CreateCylinder('ug-fb-cliff-0', { diameterBottom: 2.6, diameterTop: 0.4, height: 4.0, tessellation: 6 }, this.scene);
-    c0.bakeCurrentTransformIntoVertices();
-    make('cliff-0', c0, stone);
-
-    const c1 = MeshBuilder.CreateCylinder('ug-fb-cliff-1', { diameterBottom: 2.8, diameterTop: 0.7, height: 3.4, tessellation: 6 }, this.scene);
-    make('cliff-1', c1, stone);
-
-    const st = MeshBuilder.CreateCylinder('ug-fb-stalagmite', { diameterBottom: 1.5, diameterTop: 0.2, height: 3.2, tessellation: 5 }, this.scene);
-    make('stalagmite-0', st, stone);
-
-    const arch = MeshBuilder.CreateBox('ug-fb-arch', { width: 3.2, height: 3.6, depth: 0.9 }, this.scene);
-    make('arch-0', arch, stone);
-
-    const braz = MeshBuilder.CreateCylinder('ug-fb-brazier', { diameterBottom: 0.9, diameterTop: 1.0, height: 2.0, tessellation: 8 }, this.scene);
-    make('brazier-0', braz, stone);
-
-    const crys = MeshBuilder.CreateCylinder('ug-fb-crystal', { diameterBottom: 0.45, diameterTop: 0.0, height: 1.4, tessellation: 6 }, this.scene);
-    make('crystal-0', crys, crystal);
-
-    const stair = MeshBuilder.CreateBox('ug-fb-stairwell', { width: 1.85, height: 0.9, depth: 1.85 }, this.scene);
-    make('stairwell', stair, stone);
-
-    const lift = MeshBuilder.CreateBox('ug-fb-lift', { width: 1.8, height: 2.2, depth: 1.8 }, this.scene);
-    make('lift', lift, stone);
   }
 
   /** Streams the single 2K Cycles-baked underground environment kit & hot-swaps all instances. */
@@ -162,6 +113,7 @@ export class UndergroundModels {
         return false;
       }
       container.addAllToScene();
+      upgradeContainerBakedHeroesToPBR(container, this.scene);
       const loaded = new Map<ProtoKey, Mesh>();
       for (const m of container.meshes) {
         if (!(m instanceof Mesh) || !m.name.startsWith('ug-proto-') || m.getTotalVertices() === 0) continue;
@@ -198,12 +150,8 @@ export class UndergroundModels {
       }
       this.templates = loaded;
       this.bakedContainer = container;
-      this.fallbackMat?.dispose();
-      this.fallbackMat = null;
-      this.fallbackCrystalMat?.dispose();
-      this.fallbackCrystalMat = null;
 
-      // Re-instantiate perimeter, stairwells & active chamber lift/braziers with Cycles-baked geometry!
+      // Instantiate perimeter, stairwells & active chamber lift/braziers with Cycles-baked geometry!
       if (this.lastProfile) this.rebuildPerimeter(this.lastProfile);
       for (const [id, slot] of this.entrySlots) {
         if (!slot.parent.isDisposed()) {
@@ -248,7 +196,7 @@ export class UndergroundModels {
   rebuildPerimeter(profile: WorldProfile): void {
     this.lastProfile = profile;
     this.clearPerimeter();
-    if (this.disposed || this.scene.isDisposed) return;
+    if (this.disposed || this.scene.isDisposed || this.templates.size === 0) return;
 
     let s = 819;
     const rnd = () => {
@@ -503,10 +451,6 @@ export class UndergroundModels {
     this.templates.clear();
     this.bakedContainer?.dispose();
     this.bakedContainer = null;
-    this.fallbackMat?.dispose();
-    this.fallbackMat = null;
-    this.fallbackCrystalMat?.dispose();
-    this.fallbackCrystalMat = null;
     this.chamberFloorMat?.dispose(false, true);
     this.chamberFloorMat = null;
     this.chamberWallMat?.dispose(false, true);

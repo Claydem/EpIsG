@@ -60,10 +60,10 @@ vec3 skyLight(vec3 ray){
 export function createAtmosphere(scene: Scene) {
   const material=new ShaderMaterial('island-atmosphere',scene,{
     vertexSource:`precision highp float; attribute vec3 position; uniform mat4 worldViewProjection; varying vec3 vDirection; void main(){vDirection=position; gl_Position=worldViewProjection*vec4(position,1.);}`,
-    fragmentSource:`precision highp float; varying vec3 vDirection; uniform float time; ${atmosphereGLSL} void main(){gl_FragColor=vec4(skyLight(vDirection),1.);}`,
-  },{attributes:['position'],uniforms:['worldViewProjection','daylight','twilight','storm','sunDirection','time']});
+    fragmentSource:`precision highp float; varying vec3 vDirection; uniform float time; uniform float linearOutput; ${atmosphereGLSL} void main(){vec3 c=skyLight(vDirection); if(linearOutput>0.5)c=pow(max(c,vec3(0.0)),vec3(2.2)); gl_FragColor=vec4(c,1.);}`,
+  },{attributes:['position'],uniforms:['worldViewProjection','daylight','twilight','storm','sunDirection','time','linearOutput']});
   material.disableDepthWrite=true;
-  material.setFloat('daylight',1);material.setFloat('twilight',0);material.setFloat('storm',0);material.setFloat('time',0);
+  material.setFloat('daylight',1);material.setFloat('twilight',0);material.setFloat('storm',0);material.setFloat('time',0);material.setFloat('linearOutput',0);
   material.setVector3('sunDirection',new Vector3(-.4,1,-.25).normalize());
   const mesh=MeshBuilder.CreateSphere('atmosphere-dome',{diameter:1400,segments:24,sideOrientation:Mesh.BACKSIDE},scene);
   mesh.material=material;mesh.infiniteDistance=true;mesh.isPickable=false;mesh.alwaysSelectAsActiveMesh=true;

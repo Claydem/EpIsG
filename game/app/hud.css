@@ -23,6 +23,11 @@
   --hud-bevel: inset 0 1px 0 rgba(224, 210, 175, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.45);
 }
 
+/* Photo / Cinematic mode (Shift+H): hide all HUD overlays leaving pure 3D canvas */
+.game-session[data-hud-hidden='true'] > :not(canvas) {
+  display: none !important;
+}
+
 /* ---------- 1. TOP COMMAND BAR ---------- */
 .cmd-topbar {
   position: absolute;

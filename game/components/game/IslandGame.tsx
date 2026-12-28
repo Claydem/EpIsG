@@ -197,6 +197,7 @@ export default function IslandGame() {
   const [focusedFollower,setFocusedFollower] = useState<number|null>(null);
   const [focusedDistrict, setFocusedDistrict] = useState<DistrictId>('commerce');
   const [sectorDrawer, setSectorDrawer] = useState(false);
+  const [hudHidden, setHudHidden] = useState(false);
   const [shopMode, setShopMode] = useState<'category' | 'district'>('category');
   const [shopDistrict, setShopDistrict] = useState<DistrictId>('commerce');
   const hotkeys = useRef<((e: KeyboardEvent) => void) | null>(null);
@@ -358,6 +359,11 @@ export default function IslandGame() {
       )
         return;
       if ((e.target as HTMLElement)?.closest('button') && !['escape', 'r'].includes(e.key.toLowerCase())) return;
+      if (e.shiftKey && e.code === 'KeyH') {
+        e.preventDefault();
+        setHudHidden((v) => !v);
+        return;
+      }
       if (e.code === 'Space') {
         e.preventDefault();
         speed.current = speed.current ? 0 : 1;
@@ -1133,7 +1139,11 @@ export default function IslandGame() {
           onImport={() => importInput.current?.click()}
         />
       )}
-      <div className="game-session" inert={menuOpen || storageBusy}>
+      <div
+        className="game-session"
+        data-hud-hidden={hudHidden || undefined}
+        inert={menuOpen || storageBusy}
+      >
         <ChallengeDesk
           sim={sim.current}
           open={deskOpen && !menuOpen}

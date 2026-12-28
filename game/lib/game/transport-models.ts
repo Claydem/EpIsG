@@ -10,6 +10,7 @@ import {
   type ShadowGenerator,
 } from './babylon.ts';
 import { elevation, type Building } from './content';
+import { upgradeContainerBakedHeroesToPBR } from './lighting-pipeline.ts';
 import {
   boatPose,
   buildingCenter,
@@ -61,6 +62,7 @@ export class TransportModels {
         return false;
       }
       container.addAllToScene();
+      upgradeContainerBakedHeroesToPBR(container, this.scene);
       const proto = container.meshes.find((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0) ?? null;
       if (!proto) {
         container.dispose();
@@ -72,7 +74,7 @@ export class TransportModels {
       proto.setEnabled(true);
       this.yachtContainer = container;
       this.yachtProto = proto;
-      // Upgrade any already-active boats seamlessly to the baked Private Motor Yacht 'Immaculate I'
+      // Attach the baked Private Motor Yacht 'Immaculate I' to any active boat vessel
       for (const [id, v] of this.actors) {
         if (!v.boat || !v.hullGroup) continue;
         for (const m of v.hullGroup.getChildMeshes()) this.shadows.removeShadowCaster(m);
@@ -171,21 +173,13 @@ export class TransportModels {
     const root = new TransformNode(`passenger-launch-${id}`, this.scene);
     const hullGroup = new TransformNode(`yacht-hull-${id}`, this.scene);
     hullGroup.parent = root;
-    let pennant: Mesh | undefined;
+    const pennant: Mesh | undefined = undefined;
     if (this.yachtProto && !this.yachtProto.isDisposed()) {
       const inst = this.yachtProto.createInstance(`yacht-immaculate-${id}`);
       inst.parent = hullGroup;
       inst.isVisible = true;
       inst.isPickable = false;
       this.shadows.addShadowCaster(inst);
-    } else {
-      this.ball(hullGroup, 'navy-hull', 2, 0.85, 5.3, 0, 0.25, 0, '#18344c');
-      this.ball(hullGroup, 'cream-hull', 1.92, 0.64, 5.2, 0, 0.49, 0, '#d6ceb8');
-      this.box(hullGroup, 'teak-deck', 1.6, 0.12, 4.1, 0, 0.65, -0.1, '#7c5334');
-      this.box(hullGroup, 'launch-cabin', 1.3, 0.75, 1.5, 0, 1.06, 0.65, '#dcd4c0');
-      this.box(hullGroup, 'windscreen', 1.13, 0.42, 0.04, 0, 1.2, 1.42, '#2d5868');
-      this.box(hullGroup, 'mast', 0.045, 0.7, 0.045, 0, 1.9, 0.2, '#c8c4b0');
-      pennant = this.box(hullGroup, 'pennant', 0.36, 0.24, 0.025, 0.15, 2.05, 0.2, '#b88a38');
     }
     const passengers: TransformNode[] = [];
     for (let i = 0; i < 8; i++) {

@@ -141,7 +141,8 @@ test('UndergroundModels hot-swaps 2K sculpted kit, builds perimeter/stairwells/c
     disposeBuildingShaderBank(scene);
     assert.equal(scene.meshes.length, 0, 'Zero mesh leaks on UndergroundModels.dispose()');
     assert.equal(scene.materials.length, 0, 'Zero material leaks on UndergroundModels.dispose()');
-    assert.equal(scene.textures.length, 0, 'Zero texture leaks on UndergroundModels.dispose()');
+    const leakedTextures = scene.textures.filter((t) => t !== scene.environmentBRDFTexture);
+    assert.equal(leakedTextures.length, 0, 'Zero texture leaks on UndergroundModels.dispose()');
     scene.dispose();
   } finally {
     engine.dispose();

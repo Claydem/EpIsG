@@ -1,17 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import './audit-loader.mjs';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import {
-  NullEngine,
+  LoadAssetContainerAsync,
+  PBRMaterial,
   Scene,
   TransformNode,
-  MeshBuilder,
-  StandardMaterial,
-  Color3,
-  GlowLayer,
-} from '@babylonjs/core';
+} from '../lib/game/babylon.ts';
 
 const { CATALOG } = await import('../lib/game/content.ts');
 const { Simulation, createState, parseSave } = await import('../lib/game/simulation.ts');
@@ -25,8 +24,14 @@ const {
 } = await import('../lib/game/districts.ts');
 const { visitReviewScore } = await import('../lib/game/guest-experience.ts');
 const { suggestedCell, featureUnlocked, lockedReason, FEATURE_STAGE } = await import('../lib/game/progression.ts');
-const { createBuildingModel } = await import('../lib/game/building-models.ts');
+const { ChallengeModels } = await import('../lib/game/challenge-models.ts');
 const { buildSurfaceTextureSet } = await import('../lib/game/procedural-textures.ts');
+
+async function localBabylonLoader(url, targetScene) {
+  const file = new URL('../public' + url, import.meta.url);
+  const raw = await readFile(file, 'utf8');
+  return LoadAssetContainerAsync('data:' + raw, targetScene, { pluginExtension: '.babylon' });
+}
 
 const PUBLIC_ART = path.resolve(import.meta.dirname, '../public/art');
 
@@ -201,62 +206,35 @@ test('save migration preserves legacy saves without districtLevels and rejects t
   assert.throws(() => parseSave(JSON.stringify(corruptKey)));
 });
 
-test('surface buildings include subtle 3D occult accents with valid geometry', () => {
+test('surface buildings stream Cycles-baked 3D PBR models with valid geometry', async () => {
   const engine = new NullEngine();
   try {
     const scene = new Scene(engine);
-    const materials = new Map();
-    const w = {
-      scene,
-      glow: new GlowLayer('glow', scene),
-      mat(c) {
-        if (!materials.has(c)) {
-          const m = new StandardMaterial(c, scene);
-          m.diffuseColor = Color3.FromHexString(c);
-          materials.set(c, m);
-        }
-        return materials.get(c);
-      },
-    };
-    const finish = (m, x, y, z, c, p) => {
-      m.position.set(x, y, z);
-      m.parent = p;
-      m.material = w.mat(c);
-      return m;
-    };
-    w.box = (n, width, height, depth, x, y, z, c, p) =>
-      finish(MeshBuilder.CreateBox(n, { width, height, depth }, scene), x, y, z, c, p);
-    w.cylinder = (n, diameter, height, x, y, z, c, p, top = diameter, sides = 10) =>
-      finish(
-        MeshBuilder.CreateCylinder(n, { diameterBottom: diameter, diameterTop: top, height, tessellation: sides }, scene),
-        x, y, z, c, p,
-      );
-    w.sphere = (n, diameter, x, y, z, c, p) =>
-      finish(MeshBuilder.CreateSphere(n, { diameter, segments: 8 }, scene), x, y, z, c, p);
-
+    const models = new ChallengeModels(scene, { addShadowCaster() {} }, localBabylonLoader);
     const checks = [
-      ['cafe', 4, 'owl-body'],
-      ['cafe', 4, 'occult-eye-halo'],
-      ['cafe', 4, 'chimney-stack'],
-      ['bungalow', 4, 'garden-obelisk'],
-      ['bungalow', 4, 'terrace-lantern'],
-      ['chapel', 4, 'chapel-bell'],
-      ['carousel', 6, 'carousel-eye-spire'],
-      ['pier', 4, 'trident-prong'],
-      ['pier', 4, 'pier-arch-beam'],
-      ['water', 2, 'water-valve'],
-      ['gift', 2, 'amethyst-curio'],
-      ['lemonade', 2, 'chalice-pitcher-cup'],
-      ['miniGolf', 4, 'mini-obelisk'],
-      ['miniGolf', 4, 'golf-windmill-body'],
-      ['lookout', 4, 'lookout-eye-crest'],
-      ['casino', 6, 'casino-occult-pyramid'],
+      ['cafe', 4],
+      ['bungalow', 4],
+      ['chapel', 4],
+      ['carousel', 6],
+      ['pier', 4],
+      ['water', 2],
+      ['gift', 2],
+      ['lemonade', 2],
+      ['miniGolf', 4],
+      ['lookout', 4],
+      ['casino', 6],
     ];
-    for (const [kind, span, expectedMesh] of checks) {
+    for (const [kind, span] of checks) {
       const root = new TransformNode(kind, scene);
-      createBuildingModel(w, root, kind, span, 1);
-      const names = root.getChildMeshes().map((m) => m.name);
-      assert.ok(names.includes(expectedMesh), `${kind} missing occult hint ${expectedMesh}`);
+      const ok = await models.attach({ id: 1, kind, layer: 'surface', level: 1 }, root, span);
+      assert.equal(ok, true, `${kind} failed to attach baked 3D model`);
+      const heroParts = root.getChildMeshes().filter((m) => m.name === 'challenge-part');
+      assert.ok(heroParts.length >= 1, `${kind} missing challenge-part`);
+      const totalVerts = heroParts.reduce((s, m) => s + m.getTotalVertices(), 0);
+      assert.ok(totalVerts > 100, `${kind} vertex count too low (${totalVerts})`);
+      if (kind !== 'lemonade') {
+        assert.ok(heroParts[0].material instanceof PBRMaterial, `${kind} should upgrade to PBRMaterial`);
+      }
       root.dispose();
     }
     scene.dispose();

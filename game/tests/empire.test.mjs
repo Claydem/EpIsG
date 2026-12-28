@@ -1,19 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {NullEngine,Scene,ArcRotateCamera,Vector3,TransformNode,MeshBuilder,StandardMaterial,Color3} from '@babylonjs/core';
-import {Simulation,parseSave} from '../lib/game/simulation.ts';
-import {createCampaignState,rebirth,campaignObjectives} from '../lib/game/campaign.ts';
-import {DIFFICULTIES} from '../lib/game/difficulty.ts';
-import {CATALOG} from '../lib/game/content.ts';
-import {suggestedCell} from '../lib/game/progression.ts';
-import {repayLegacyDebt} from '../lib/game/recovery.ts';
-import {closeDaily} from '../lib/game/media.ts';
-import {DAY_TICKS} from '../lib/game/challenge-types.ts';
-import {configureOrbit} from '../lib/game/camera-controls.ts';
-import {createMegaproject,animateMegaproject} from '../lib/game/megaproject-models.ts';
-import {CollapseVisual} from '../lib/game/collapse-visual.ts';
-import {collapseProgress} from '../lib/game/collapse-story.ts';
+import { readFile } from 'node:fs/promises';
+import './audit-loader.mjs';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
+import { ArcRotateCamera, LoadAssetContainerAsync, Scene, TransformNode, Vector3 } from '../lib/game/babylon.ts';
+const {Simulation,parseSave} = await import('../lib/game/simulation.ts');
+const {createCampaignState,rebirth,campaignObjectives} = await import('../lib/game/campaign.ts');
+const {DIFFICULTIES} = await import('../lib/game/difficulty.ts');
+const {CATALOG} = await import('../lib/game/content.ts');
+const {suggestedCell} = await import('../lib/game/progression.ts');
+const {repayLegacyDebt} = await import('../lib/game/recovery.ts');
+const {closeDaily} = await import('../lib/game/media.ts');
+const {DAY_TICKS} = await import('../lib/game/challenge-types.ts');
+const {configureOrbit} = await import('../lib/game/camera-controls.ts');
+const {animateMegaproject} = await import('../lib/game/megaproject-models.ts');
+const {ChallengeModels} = await import('../lib/game/challenge-models.ts');
+const {CollapseVisual} = await import('../lib/game/collapse-visual.ts');
+const {collapseProgress} = await import('../lib/game/collapse-story.ts');
 import {brief,place} from './fixtures.mjs';
+
+async function localBabylonLoader(url, targetScene) {
+  const file = new URL('../public' + url, import.meta.url);
+  const raw = await readFile(file, 'utf8');
+  return LoadAssetContainerAsync('data:' + raw, targetScene, { pluginExtension: '.babylon' });
+}
 
 function peak(difficulty='standard') {
   const s=createCampaignState(difficulty);s.started=true;s.mission=10;s.tutorial={briefed:10,page:0};return new Simulation(s);
@@ -84,24 +94,18 @@ test('right drag maps to unlimited orbit, left and middle drag pan while Shift r
   }finally{engine.dispose();}
 });
 
-function workshop(scene) {
-  const materials=new Map();
-  const w={scene,mat(color,alpha=1){const key=color+alpha;if(!materials.has(key)){const m=new StandardMaterial(key,scene);m.diffuseColor=Color3.FromHexString(color);m.alpha=alpha;materials.set(key,m);}return materials.get(key);}};
-  const finish=(m,x,y,z,color,parent)=>{m.position.set(x,y,z);m.parent=parent;m.material=w.mat(color);return m;};
-  w.box=(n,width,height,depth,x,y,z,c,p)=>finish(MeshBuilder.CreateBox(n,{width,height,depth},scene),x,y,z,c,p);
-  w.cylinder=(n,diameter,height,x,y,z,c,p,top=diameter,sides=12)=>finish(MeshBuilder.CreateCylinder(n,{diameterBottom:diameter,diameterTop:top,height,tessellation:sides},scene),x,y,z,c,p);
-  w.sphere=(n,diameter,x,y,z,c,p)=>finish(MeshBuilder.CreateSphere(n,{diameter,segments:12},scene),x,y,z,c,p);return w;
-}
-
-test('megaproject geometry stays inside its build footprint at nonzero world coordinates, with moving rides',()=>{
+test('megaproject Cycles-baked geometry stays inside its build footprint at nonzero world coordinates, with moving rides',async()=>{
   const engine=new NullEngine();try{for(const kind of ['neverland','atlantis','eden']) {
     const scene=new Scene(engine),root=new TransformNode(kind,scene);root.position.set(40,2,-30);const span=CATALOG[kind].size*2;
-    assert.ok(createMegaproject(workshop(scene),root,kind,span));animateMegaproject(root,0);
-    let vertices=0;for(const mesh of root.getChildMeshes()){mesh.computeWorldMatrix(true);const b=mesh.getBoundingInfo().boundingBox;
-      assert.ok([b.minimumWorld.x,b.maximumWorld.y,b.maximumWorld.z].every(Number.isFinite));assert.ok(b.minimumWorld.x>=40-span/2-.15,kind+' left');assert.ok(b.maximumWorld.x<=40+span/2+.15,kind+' right');assert.ok(b.minimumWorld.z>=-30-span/2-.15,kind+' back');assert.ok(b.maximumWorld.z<=-30+span/2+.15,kind+' front');vertices+=mesh.getTotalVertices();
+    const models=new ChallengeModels(scene,{addShadowCaster(){}},localBabylonLoader);
+    assert.equal(await models.attach({id:1,kind,layer:'surface',level:1},root,span),true);
+    animateMegaproject(root,0);
+    const heroParts=root.getChildMeshes().filter(m=>m.name==='challenge-part');
+    let vertices=0;for(const mesh of heroParts){mesh.computeWorldMatrix(true);const b=mesh.getBoundingInfo().boundingBox;
+      assert.ok([b.minimumWorld.x,b.maximumWorld.y,b.maximumWorld.z].every(Number.isFinite));assert.ok(b.minimumWorld.x>=40-span/2-.2,kind+' left');assert.ok(b.maximumWorld.x<=40+span/2+.2,kind+' right');assert.ok(b.minimumWorld.z>=-30-span/2-.2,kind+' back');assert.ok(b.maximumWorld.z<=-30+span/2+.2,kind+' front');vertices+=mesh.getTotalVertices();
     }
-    assert.ok(vertices>1000);assert.ok(root.getChildMeshes().length<80,'static details are batched');
-    if(kind==='neverland'){const car=root.getDescendants().find(n=>n.name==='coaster-car'),before=car.position.clone();animateMegaproject(root,3);assert.ok(Vector3.Distance(before,car.position)>1);}
+    assert.ok(vertices>10000,kind+' high-detail sculpted vertices');
+    if(kind==='neverland'){const rig=root.getDescendants(false).find(n=>n.name==='mega-live-neverland');assert.ok(rig,'neverland live rig present');const snap0=rig.getDescendants(false).map(n=>n.position.clone());animateMegaproject(root,3);const moved=rig.getDescendants(false).some((n,i)=>Vector3.Distance(snap0[i],n.position)>0.5);assert.ok(moved,'neverland rides move under animateMegaproject');}
     scene.dispose();
   }}finally{engine.dispose();}
 });

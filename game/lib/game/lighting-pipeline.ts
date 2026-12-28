@@ -1,15 +1,19 @@
 /**
- * AAA Mediterranean Lighting & Post-Processing Pipeline for Immaculate Island (Babylon.js 9.25).
+ * AAA Mediterranean Lighting & Cinematic Post-Processing Pipeline for Immaculate Island (Babylon.js 9.25).
  *
- * Unifies four zero-external-asset rendering upgrades:
- *  1. Procedural Mediterranean Sky/Sun/Sea IBL CubeTexture (`RawCubeTexture`) for realistic
- *     grazing sky reflections on metallic brass, verdigris domes, yacht hull, and coastal glass.
+ * Implements the full `episl-3d-lookdev` real-time rendering stack:
+ *  1. Environment IBL (`HDRCubeTexture` / `.env` when loaded in Wave 2, with instant procedural
+ *     Mediterranean Sky/Sun/Sea `RawCubeTexture` fallback) for realistic reflections on brass,
+ *     verdigris copper, yacht hulls, glass, and wet stone.
  *  2. Grounded `SSAO2RenderingPipeline` contact ambient occlusion under buildings, rocks & flora
- *     (automatically gated to WebGL2 perspective surface view & Medium/High presets).
- *  3. `DefaultRenderingPipeline` bringing calibrated HDR Soft Bloom (lanterns, casino marquees,
- *     Moloch flames, plasma arcs, ocean glints), subtle 2K-detail Sharpen, and clean FXAA.
- *  4. `CascadedShadowGenerator` (3 stabilized cascades) on WebGL2 so close-up architectural details
- *     and distant headlands alike receive crisp directional shadows without swimming edges.
+ *     (gated to WebGL2 perspective surface view & Medium/High presets).
+ *  3. `DefaultRenderingPipeline` unifying full-screen ACES tone mapping, 4-mood dynamic `ColorCurves`
+ *     Color Grading (Noon / Golden Hour / Storm Noir / Underground Sanctum), subtle animated 1920s
+ *     Film Grain, soft framing Vignette, 8-bit anti-banding Dithering, calibrated HDR Soft Bloom,
+ *     2K-detail Sharpen, and clean FXAA.
+ *  4. `CascadedShadowGenerator` (3 stabilized cascades) on WebGL2 for crisp directional shadows.
+ *  5. Dynamic Day/Night Emissive Modulation on all baked hero buildings + restrained Storm Lightning
+ *     flash envelope.
  *
  * Strictly NullEngine-safe and zero-leak verified on preset toggles and `dispose()`.
  */
@@ -17,9 +21,14 @@ import {
   Camera,
   CascadedShadowGenerator,
   Color3,
+  Color4,
+  ColorCurves,
   Constants,
   DefaultRenderingPipeline,
   FresnelParameters,
+  HDRCubeTexture,
+  ImageProcessingConfiguration,
+  PBRMaterial,
   RawCubeTexture,
   SSAO2RenderingPipeline,
   ShadowGenerator,
@@ -27,13 +36,15 @@ import {
   Texture,
   Vector3,
   type AbstractEngine,
+  type AssetContainer,
+  type BaseTexture,
   type DirectionalLight,
   type Scene,
 } from './babylon.ts';
 import type { Layer } from './content';
 import type { GraphicsSettings } from './graphics';
 
-function isNullEngine(engine: AbstractEngine | undefined): boolean {
+export function isNullEngine(engine: AbstractEngine | undefined): boolean {
   if (!engine) return true;
   if (!engine.getRenderingCanvas()) return true;
   const gl = (engine as { _gl?: unknown })._gl;
@@ -78,7 +89,7 @@ export function createIslandShadowGenerator(
 
 /**
  * Generate a compact 32x32 6-face procedural Mediterranean sky/sun/sea cube texture in memory.
- * Zero network requests, instant startup, works cleanly across WebGL2 & NullEngine.
+ * Instant startup fallback until real 2K HDRI IBL loads (and safe on offline/headless runs).
  */
 export function createMediterraneanIBL(
   scene: Scene,
@@ -188,15 +199,154 @@ export function applySubtleSkyReflection(mat: StandardMaterial, scene: Scene): v
   mat.reflectionFresnelParameters = fresnel;
 }
 
+/**
+ * Upgrade a Cycles-baked hero `StandardMaterial` (carrying `-albedo`, `-normal`, `-spec`, `-emissive`)
+ * into a physically-based Babylon `PBRMaterial` (GGX Specular-Glossiness workflow).
+ *
+ * Our Blender Cycles baker writes colored metallic F0 + dielectric F0 pre-multiplied by crevice AO
+ * directly into `*-spec.webp`, which maps 1:1 to `PBRMaterial.reflectivityTexture`.
+ * Leaves all GPU textures owned by the new PBRMaterial and disposes only the old StandardMaterial shell.
+ */
+export function upgradeBakedHeroMaterialToPBR(
+  std: StandardMaterial,
+  scene: Scene,
+  disposeOriginal = true,
+): PBRMaterial {
+  const pbr = new PBRMaterial(std.name, scene);
+  pbr.id = std.id;
+
+  const albedoTex = std.diffuseTexture;
+  const bumpTex = std.bumpTexture;
+  const specTex = std.specularTexture;
+  const emissiveTex = std.emissiveTexture;
+
+  // Detach texture slots from the old StandardMaterial before disposing it so textures survive intact.
+  std.diffuseTexture = null;
+  std.bumpTexture = null;
+  std.specularTexture = null;
+  std.emissiveTexture = null;
+
+  // Lift albedo slightly to compensate for PBR Fresnel energy conservation so Mediterranean stone stays sunlit.
+  const baseAlbedo = new Color3(
+    Math.min(1, Math.max(0.2, std.diffuseColor.r) * 1.18),
+    Math.min(1, Math.max(0.2, std.diffuseColor.g) * 1.18),
+    Math.min(1, Math.max(0.2, std.diffuseColor.b) * 1.18),
+  );
+  pbr.albedoColor = baseAlbedo;
+  pbr.albedoTexture = albedoTex;
+
+  if (bumpTex) {
+    pbr.bumpTexture = bumpTex;
+    pbr.invertNormalMapX = std.invertNormalMapX;
+    pbr.invertNormalMapY = std.invertNormalMapY;
+  }
+
+  // Activate GGX Specular-Glossiness PBR (`metallic = null`, `roughness = null`)
+  // Boosted reflectivityColor/environment/specular compensates for sRGB->linear decoding of Cycles *-spec.webp maps
+  // so brass, copper domes, glass, and glazed tiles catch crisp Mediterranean sunlight glints while matte stone stays grounded.
+  pbr.metallic = null;
+  pbr.roughness = null;
+  pbr.reflectivityTexture = specTex;
+  pbr.reflectivityColor = new Color3(1.22, 1.18, 1.12);
+  pbr.microSurface = 0.80;
+  pbr.enableSpecularAntiAliasing = true;
+  pbr.useRadianceOverAlpha = true;
+  pbr.useSpecularOverAlpha = true;
+  pbr.directIntensity = 1.24;
+  pbr.environmentIntensity = 1.42;
+  pbr.specularIntensity = 1.62;
+
+  if (emissiveTex) {
+    pbr.emissiveTexture = emissiveTex;
+    pbr.emissiveColor = std.emissiveColor.clone();
+    pbr.emissiveIntensity = 0.35;
+  } else {
+    pbr.emissiveColor = std.emissiveColor.clone();
+  }
+
+  pbr.alpha = std.alpha;
+  pbr.backFaceCulling = std.backFaceCulling;
+  pbr.maxSimultaneousLights = 8;
+  pbr.metadata = {
+    ...std.metadata,
+    epislBakedPbr: true,
+    baseMicroSurface: 0.80,
+    baseAlbedoR: baseAlbedo.r,
+    baseAlbedoG: baseAlbedo.g,
+    baseAlbedoB: baseAlbedo.b,
+  };
+
+  if (disposeOriginal) std.dispose(false, false);
+  return pbr;
+}
+
+/**
+ * Upgrade every Cycles-baked `StandardMaterial` (having both `diffuseTexture` and `specularTexture`)
+ * inside a loaded `.babylon` `AssetContainer` into a physically-based `PBRMaterial`, updating
+ * `container.materials` and mesh references BEFORE disposing the old material shell so meshes
+ * never lose their material binding and `container.dispose()` stays 100% leak-free.
+ */
+export function upgradeContainerBakedHeroesToPBR(
+  container: AssetContainer,
+  scene: Scene,
+): number {
+  let upgraded = 0;
+  for (let i = 0; i < container.materials.length; i++) {
+    const mat = container.materials[i];
+    if (!(mat instanceof StandardMaterial)) continue;
+    if (!mat.diffuseTexture || !mat.specularTexture) continue;
+    const pbr = upgradeBakedHeroMaterialToPBR(mat, scene, false);
+    for (const mesh of container.meshes) {
+      if (mesh.material === mat) mesh.material = pbr;
+    }
+    container.materials[i] = pbr;
+    mat.dispose(false, false);
+    upgraded++;
+  }
+  return upgraded;
+}
+
+/** Compute an organic, non-strobing storm lightning flash impulse (0..1) spaced ~11s apart. */
+export function computeStormLightning(time: number, storm: number): number {
+  if (storm <= 0.35) return 0;
+  const cycle = 11.4;
+  const slot = Math.floor(time / cycle);
+  const localT = time - slot * cycle;
+  // Deterministic jitter per cycle so flashes never feel metronomic
+  const hash = Math.abs(Math.sin(slot * 127.1 + 311.7) * 43758.5453) % 1;
+  const triggerAt = 2.6 + hash * 6.2;
+  const dt = localT - triggerAt;
+  if (dt < 0 || dt > 0.62) return 0;
+  // Classic double-stroke coastal squall flash (bright primary + softer secondary flicker)
+  const stroke1 = Math.exp(-Math.pow((dt - 0.045) / 0.038, 2));
+  const stroke2 = 0.68 * Math.exp(-Math.pow((dt - 0.21) / 0.055, 2));
+  return Math.min(1, Math.max(stroke1, stroke2) * storm);
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function lerpAngle(a: number, b: number, t: number): number {
+  const diff = ((b - a + 540) % 360) - 180;
+  return (a + diff * t + 360) % 360;
+}
+
 export class IslandLightingPipeline {
   readonly ibl: RawCubeTexture | null;
+  private customEnv: BaseTexture | null = null;
+  private pendingHdr: HDRCubeTexture | null = null;
   private ssao?: SSAO2RenderingPipeline;
   private post?: DefaultRenderingPipeline;
+  private curves: ColorCurves;
   private ssaoQuality: 'off' | 'medium' | 'high' = 'off';
   private graphics: GraphicsSettings | null = null;
   private layer: Layer = 'surface';
   private daylight = 1;
+  private twilight = 0;
   private storm = 0;
+  private baseExposure = 1.2;
+  private lightningFlash = 0;
   private disposed = false;
 
   constructor(
@@ -207,13 +357,110 @@ export class IslandLightingPipeline {
     this.ibl = createMediterraneanIBL(scene, engine);
     if (this.ibl) {
       scene.environmentTexture = this.ibl;
-      scene.environmentIntensity = 0.55;
+      scene.environmentIntensity = 0.58;
+    }
+
+    // Configure cinematic ACES + ColorCurves + Vignette + Anti-banding Dithering on scene IPC
+    this.curves = new ColorCurves();
+    const ipc = scene.imageProcessingConfiguration;
+    ipc.toneMappingEnabled = true;
+    ipc.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
+    ipc.colorCurvesEnabled = true;
+    ipc.colorCurves = this.curves;
+    ipc.ditheringEnabled = true;
+    ipc.ditheringIntensity = 1.0 / 255.0;
+    ipc.vignetteEnabled = true;
+    ipc.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
+    ipc.vignetteStretch = 0.28;
+    ipc.vignetteWeight = 1.15;
+    ipc.vignetteColor = new Color4(0.03, 0.06, 0.11, 0);
+    this.syncColorGrading();
+
+    if (supportsWebGL2Pipelines(engine) && typeof window !== 'undefined' && typeof fetch === 'function') {
+      this.loadMediterraneanHDRI();
+    }
+  }
+
+  /**
+   * Asynchronously stream the real Poly Haven Radiance HDR Mediterranean sky (`/art/env/mediterranean-day.hdr`)
+   * and GPU-prefilter it into a linear PBR IBL cubemap + spherical harmonics, seamlessly replacing
+   * the instant 32x32 procedural startup fallback without blocking first paint.
+   */
+  loadMediterraneanHDRI(url = '/art/env/mediterranean-day.hdr'): void {
+    if (this.disposed || isNullEngine(this.engine)) return;
+    if (this.pendingHdr) {
+      this.pendingHdr.dispose();
+      this.pendingHdr = null;
+    }
+    try {
+      const hdr = new HDRCubeTexture(
+        url,
+        this.scene,
+        128,
+        false,
+        true,
+        false,
+        true,
+        () => {
+          if (this.disposed || this.scene.isDisposed) {
+            hdr.dispose();
+            return;
+          }
+          if (this.pendingHdr === hdr) this.pendingHdr = null;
+          hdr.name = 'mediterranean-polyhaven-hdri';
+          this.setEnvironmentTexture(hdr);
+        },
+        () => {
+          if (this.pendingHdr === hdr) this.pendingHdr = null;
+          hdr.dispose();
+        },
+      );
+      this.pendingHdr = hdr;
+    } catch {
+      this.pendingHdr = null;
     }
   }
 
   /** Whether DefaultRenderingPipeline currently owns FXAA for this renderer. */
   get handlesFxaa(): boolean {
     return !!this.post;
+  }
+
+  /** Whether DefaultRenderingPipeline runs full-screen linear->sRGB ImageProcessingPostProcess. */
+  get handlesImageProcessing(): boolean {
+    return !!this.post && this.post.imageProcessingEnabled;
+  }
+
+  /** Current storm lightning pulse (0..1) from the latest `updateFrame`. */
+  get currentLightning(): number {
+    return this.lightningFlash;
+  }
+
+  /** Active environment reflection texture (custom HDRI if loaded, otherwise procedural IBL). */
+  get activeEnvironment(): BaseTexture | null {
+    return this.customEnv ?? this.ibl;
+  }
+
+  /** Hot-swap the scene's IBL texture (e.g. from procedural 32x32 fallback to real 2K HDRI). */
+  setEnvironmentTexture(tex: BaseTexture | null): void {
+    if (this.disposed) {
+      tex?.dispose();
+      return;
+    }
+    if (this.customEnv && this.customEnv !== tex) {
+      this.customEnv.dispose();
+    }
+    this.customEnv = tex;
+    const active = this.activeEnvironment;
+    this.scene.environmentTexture = active;
+    if (active) {
+      for (const m of this.scene.materials) {
+        if (m instanceof StandardMaterial && m.reflectionTexture && (m.reflectionTexture === this.ibl || m.reflectionTexture.name === 'mediterranean-sky-ibl')) {
+          m.reflectionTexture = active;
+        }
+      }
+    }
+    this.syncEnvironment();
   }
 
   applyGraphics(settings: GraphicsSettings, shadow: ShadowGenerator): void {
@@ -229,23 +476,96 @@ export class IslandLightingPipeline {
       if (shadow.mapSize !== targetSize) shadow.mapSize = targetSize;
     }
 
-    if (!supportsWebGL2Pipelines(this.engine)) return;
+    if (!supportsWebGL2Pipelines(this.engine)) {
+      this.syncColorGrading();
+      return;
+    }
 
     this.syncPostPipeline(settings);
     this.syncSsaoPipeline(settings);
     this.syncEnvironment();
   }
 
-  setState(layer: Layer, daylight: number, storm: number): void {
+  setState(layer: Layer, daylight: number, storm: number, twilight = 0): void {
     if (this.disposed) return;
     const layerChanged = this.layer !== layer;
     this.layer = layer;
     this.daylight = daylight;
+    this.twilight = twilight;
     this.storm = storm;
     if (layerChanged && this.graphics && supportsWebGL2Pipelines(this.engine)) {
       this.syncSsaoPipeline(this.graphics);
     }
     this.syncEnvironment();
+  }
+
+  /** Per-frame update: organic storm lightning flashes + live day/night baked emissive modulation. */
+  updateFrame(time: number, paused = false): number {
+    if (this.disposed) return 0;
+    const flash =
+      !paused && this.layer === 'surface'
+        ? computeStormLightning(time, this.storm)
+        : 0;
+    this.lightningFlash = flash;
+
+    const ipc = this.scene.imageProcessingConfiguration;
+    ipc.exposure = this.baseExposure + flash * 0.24;
+
+    this.syncBakedEmissives(time);
+    return flash;
+  }
+
+  /**
+   * Modulates `emissiveTexture.level` across all Cycles-baked hero buildings (Standard & PBR)
+   * so resort lanterns, warm shop windows, and casino marquees glow gently by day and blossom
+   * into warm golden life at dusk/night and inside the underground sanctum.
+   */
+  private syncBakedEmissives(time: number): void {
+    const surface = this.layer === 'surface';
+    const dusk = Math.max(0, Math.min(1, 1 - this.daylight));
+    const flicker = 1 + Math.sin(time * 3.1) * 0.035 + Math.cos(time * 5.7) * 0.02;
+    const targetLevel = surface
+      ? (0.24 + dusk * 1.06 + this.storm * 0.14) * (1 + dusk * (flicker - 1))
+      : 1.32 * flicker;
+    const wetFactor = surface ? Math.max(0, Math.min(1, this.storm)) : 0.35;
+
+    for (const mat of this.scene.materials) {
+      if (mat instanceof StandardMaterial) {
+        if (mat.emissiveTexture && mat.name.endsWith('_baked_hero')) {
+          mat.emissiveTexture.level = targetLevel;
+        }
+      } else if (mat instanceof PBRMaterial) {
+        const meta = mat.metadata as
+          | {
+              epislBakedPbr?: boolean;
+              baseMicroSurface?: number;
+              baseAlbedoR?: number;
+              baseAlbedoG?: number;
+              baseAlbedoB?: number;
+            }
+          | undefined;
+        if (mat.emissiveTexture && (meta?.epislBakedPbr || mat.name.endsWith('_baked_hero'))) {
+          mat.emissiveIntensity = targetLevel;
+        }
+        if (meta?.epislBakedPbr) {
+          // Dynamic storm/cavern wetness: rain-slick roofs and damp sanctum stone tighten GGX reflections
+          const baseMicro = meta.baseMicroSurface ?? 0.80;
+          mat.microSurface = Math.min(0.95, baseMicro + wetFactor * 0.13);
+          if (
+            meta.baseAlbedoR !== undefined &&
+            meta.baseAlbedoG !== undefined &&
+            meta.baseAlbedoB !== undefined
+          ) {
+            const damp = 1 - wetFactor * 0.12;
+            mat.albedoColor.set(
+              meta.baseAlbedoR * damp,
+              meta.baseAlbedoG * damp,
+              meta.baseAlbedoB * damp,
+            );
+          }
+        }
+      }
+    }
   }
 
   private syncPostPipeline(settings: GraphicsSettings): void {
@@ -262,23 +582,27 @@ export class IslandLightingPipeline {
           this.scene,
           [this.camera],
         );
-        // Keep ACES tone mapping owned exclusively by scene.imageProcessingConfiguration
-        p.imageProcessingEnabled = false;
+        // Full-screen ImageProcessing pass runs ACES + ColorCurves + Vignette + Dithering ONCE across all shaders (ocean, sky, terrain, buildings).
+        p.imageProcessingEnabled = true;
         p.samples = 1;
         p.bloomThreshold = 0.78;
         p.bloomKernel = 48;
         p.bloomScale = 0.5;
         p.sharpen.edgeAmount = 0.14;
         p.sharpen.colorAmount = 1.0;
+        p.grain.animated = true;
+        p.grain.intensity = 4.2;
         this.post = p;
       } catch {
         this.post = undefined;
         return;
       }
     }
+    const enableCinema = settings.shadows !== 'off';
     this.post.fxaaEnabled = settings.antialiasing;
     this.post.bloomEnabled = settings.glow;
-    this.post.sharpenEnabled = settings.shadows !== 'off';
+    this.post.sharpenEnabled = enableCinema;
+    this.post.grainEnabled = enableCinema;
     this.post.bloomKernel = settings.shadows === 'high' ? 56 : 40;
   }
 
@@ -321,25 +645,106 @@ export class IslandLightingPipeline {
     }
   }
 
+  private syncColorGrading(): void {
+    const ipc = this.scene.imageProcessingConfiguration;
+    const surface = this.layer === 'surface';
+    const dusk = Math.max(0, Math.min(1, 1 - this.daylight));
+    const tw = Math.max(0, Math.min(1, this.twilight));
+    const st = Math.max(0, Math.min(1, this.storm));
+
+    if (!surface) {
+      // Underground Sanctum: obsidian-violet shadows, warm bronze/amber torch highlights
+      this.curves.highlightsHue = 32;
+      this.curves.highlightsDensity = 22;
+      this.curves.shadowsHue = 268;
+      this.curves.shadowsDensity = 30;
+      this.curves.globalSaturation = 6;
+      this.curves.globalExposure = 0;
+      ipc.contrast = 1.14;
+      this.baseExposure = 1.24;
+      ipc.vignetteWeight = 2.05;
+      ipc.vignetteColor.set(0.03, 0.015, 0.06, 0);
+    } else {
+      // Surface: blend Noon -> Night -> Golden Hour -> Storm Noir smoothly
+      let hiHue = lerpAngle(38, 34, dusk);
+      let hiDen = lerp(17, 20, dusk);
+      let shHue = lerpAngle(204, 224, dusk);
+      let shDen = lerp(14, 22, dusk);
+      let sat = lerp(10, 2, dusk);
+      let contrast = lerp(1.13, 1.13, dusk);
+      let exposure = lerp(1.22, 1.24, dusk);
+
+      // Golden Hour warmth (honey highlights + velvet indigo-teal shadows)
+      if (tw > 0.01) {
+        hiHue = lerpAngle(hiHue, 25, tw);
+        hiDen = lerp(hiDen, 27, tw);
+        shHue = lerpAngle(shHue, 226, tw);
+        shDen = lerp(shDen, 22, tw);
+        sat = lerp(sat, 12, tw);
+        contrast = lerp(contrast, 1.13, tw);
+        exposure = lerp(exposure, 1.18, tw);
+      }
+
+      // Storm Noir (cool slate-steel desaturation & punchier dramatic contrast)
+      if (st > 0.01) {
+        hiHue = lerpAngle(hiHue, 205, st * 0.85);
+        hiDen = lerp(hiDen, 14, st);
+        shHue = lerpAngle(shHue, 214, st);
+        shDen = lerp(shDen, 24, st);
+        sat = lerp(sat, -16, st);
+        contrast = lerp(contrast, 1.16, st);
+        exposure = lerp(exposure, 1.16, st);
+      }
+
+      this.curves.highlightsHue = hiHue;
+      this.curves.highlightsDensity = hiDen;
+      this.curves.shadowsHue = shHue;
+      this.curves.shadowsDensity = shDen;
+      this.curves.globalSaturation = sat;
+      this.curves.globalExposure = 0;
+      ipc.contrast = contrast;
+      this.baseExposure = exposure;
+      ipc.vignetteWeight = 1.05 + dusk * 0.52 + st * 0.34;
+      ipc.vignetteColor.set(
+        lerp(0.025, 0.015, dusk),
+        lerp(0.055, 0.032, dusk),
+        lerp(0.095, 0.075, dusk),
+        0,
+      );
+    }
+
+    ipc.exposure = this.baseExposure + this.lightningFlash * 0.24;
+    ipc.vignetteEnabled = !this.graphics || this.graphics.shadows !== 'off';
+  }
+
   private syncEnvironment(): void {
     const surface = this.layer === 'surface';
     const dusk = Math.max(0, Math.min(1, 1 - this.daylight));
     const stormDim = 1 - this.storm * 0.34;
+    const isHdr = !!this.customEnv;
     this.scene.environmentIntensity = surface
-      ? (0.24 + this.daylight * 0.38) * stormDim
-      : 0.26;
-    if (this.ibl) {
-      this.ibl.level = surface
-        ? (0.11 + this.daylight * 0.16) * stormDim
-        : 0.10;
+      ? (isHdr ? 0.32 + this.daylight * 1.02 : 0.24 + this.daylight * 0.58) * stormDim
+      : (isHdr ? 0.36 : 0.28);
+
+    const activeEnv = this.activeEnvironment;
+    if (activeEnv) {
+      activeEnv.level = surface
+        ? (isHdr ? 0.56 + this.daylight * 0.78 : 0.12 + this.daylight * 0.24) * stormDim
+        : (isHdr ? 0.44 : 0.10);
     }
 
+    this.syncColorGrading();
+
     if (this.post) {
-      // Subtle sun glint bloom by day; rich warm golden lantern & Moloch flame bloom at night/underground
+      // Crisp sunlit metallic glints by day; rich warm golden lantern & Moloch flame bloom at night/underground
       this.post.bloomWeight = surface
-        ? 0.17 + dusk * 0.23 + this.storm * 0.05
-        : 0.30;
-      this.post.bloomThreshold = surface ? 0.78 - dusk * 0.08 : 0.66;
+        ? 0.22 + dusk * 0.20 + this.storm * 0.05
+        : 0.36;
+      this.post.bloomThreshold = surface ? 0.72 - dusk * 0.04 : 0.62;
+      // Subtle 1920s cinematic film grain (stronger in moody twilight/underground, gentle by noon)
+      this.post.grain.intensity = surface
+        ? 3.6 + dusk * 1.4 + this.storm * 0.9
+        : 5.8;
     }
   }
 
@@ -361,6 +766,17 @@ export class IslandLightingPipeline {
     this.disposed = true;
     this.disposeSsao();
     this.disposePost();
+    if (this.pendingHdr) {
+      this.pendingHdr.dispose();
+      this.pendingHdr = null;
+    }
+    if (this.customEnv) {
+      if (this.scene.environmentTexture === this.customEnv) {
+        this.scene.environmentTexture = null;
+      }
+      this.customEnv.dispose();
+      this.customEnv = null;
+    }
     if (this.ibl) {
       if (this.scene.environmentTexture === this.ibl) {
         this.scene.environmentTexture = null;

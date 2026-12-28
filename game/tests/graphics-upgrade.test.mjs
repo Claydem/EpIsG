@@ -1,21 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import './audit-loader.mjs';
-import { NullEngine, Scene, GlowLayer, Mesh } from '@babylonjs/core';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
+import {
+  GlowLayer,
+  LoadAssetContainerAsync,
+  Mesh,
+  Scene,
+} from '../lib/game/babylon.ts';
 import { createCampaignState } from '../lib/game/campaign.ts';
 
 const { NatureModels } = await import('../lib/game/nature-models.ts');
 const { AmbientEffects } = await import('../lib/game/ambient-effects.ts');
 
-test('NatureModels instances sculpted island flora into 1 shared material and disposes cleanly', () => {
+async function localBabylonLoader(url, targetScene) {
+  const file = new URL('../public' + url, import.meta.url);
+  const raw = await readFile(file, 'utf8');
+  return LoadAssetContainerAsync('data:' + raw, targetScene, { pluginExtension: '.babylon' });
+}
+
+test('NatureModels spawns zero primitive fallbacks, streams Cycles nature-pack into 1 shared atlas, and disposes cleanly', async () => {
   const engine = new NullEngine();
   try {
     const scene = new Scene(engine);
     const nature = new NatureModels(scene);
     nature.rebuild('legacy', true);
+    assert.equal(scene.meshes.length, 0, 'no legacy primitive flora flashed before nature-pack loads');
+
+    const loaded = await nature.loadBakedPack('/art/challenge/models/nature-pack.babylon', localBabylonLoader);
+    assert.equal(loaded, true, 'nature-pack.babylon loaded cleanly');
+
     const sourceMeshes = scene.meshes.filter((m) => m instanceof Mesh && m.name.startsWith('nature-proto-'));
     assert.ok(sourceMeshes.length >= 10 && sourceMeshes.length <= 16, `expected 10-16 prototypes, got ${sourceMeshes.length}`);
-    assert.equal(scene.materials.length, 1, 'all nature prototypes share one vertex-colored material');
+    assert.equal(scene.materials.length, 1, 'all baked nature prototypes share one 2K Cycles atlas material');
     assert.ok(scene.meshes.length > 50, 'island should spawn instanced palms, bushes, and headlands');
 
     const state = createCampaignState();

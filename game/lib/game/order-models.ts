@@ -1,5 +1,5 @@
 import {TransformNode,Mesh,type ShadowGenerator} from './babylon.ts';
-import type {Workshop} from './building-models';
+import type {Workshop} from './model-workshop';
 import type {GameState} from './simulation';
 import {buildingCenter} from './transport';
 import {CATALOG,world,grid} from './content';

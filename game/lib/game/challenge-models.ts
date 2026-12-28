@@ -3,17 +3,19 @@ import {
   Mesh,
   TransformNode,
   StandardMaterial,
-  Color3,
   Vector3,
   type Scene,
   type ShadowGenerator,
 } from './babylon.ts';
 import { flattenPrototype } from './asset-geometry';
-import { carveShrine } from './shrine-carvings.ts';
 import { attachMegaprojectRig, type MegaprojectKind } from './megaproject-animations.ts';
 import { attachBuildingRig, hasLiveBuildingRig } from './building-animations.ts';
-import { applySubtleSkyReflection } from './lighting-pipeline.ts';
+import {
+  applySubtleSkyReflection,
+  upgradeContainerBakedHeroesToPBR,
+} from './lighting-pipeline.ts';
 import type { Building } from './content';
+
 const names: Record<string, string> = {
   // Sector I · Golden Coast
   pier: 'pier',
@@ -59,7 +61,8 @@ const names: Record<string, string> = {
   library: 'library',
   quarters: 'quarters',
 };
-/** Shared, flattened native prototypes. Instance geometry rather than loading every copy. */
+
+/** Shared, flattened Cycles-baked native prototypes. Instance geometry rather than loading every copy. */
 export class ChallengeModels {
   private templates = new Map<string, Promise<Mesh[]>>();
   constructor(
@@ -70,12 +73,9 @@ export class ChallengeModels {
   name(b: Building) {
     return b.kind === 'statue'
       ? 'deity-' + (b.god ?? 'cthulhu')
-      : (names[b.kind] ??
-          (['cafe', 'generator'].includes(b.kind) && b.level > 1
-            ? b.kind + '-l' + b.level
-            : null));
+      : (names[b.kind] ?? null);
   }
-  private loadPrototype(name: string, shrineGod: Building['god'] | null = null): Promise<Mesh[]> {
+  private loadPrototype(name: string): Promise<Mesh[]> {
     let promise = this.templates.get(name);
     if (!promise) {
       promise = this.load(
@@ -85,43 +85,24 @@ export class ChallengeModels {
         if (this.scene.isDisposed) { container.dispose(); return []; }
         container.addAllToScene();
         try {
-          const isBakedHero = container.meshes.some(
-            (m) => m.name.endsWith('_hero_baked'),
-          );
-          if (isBakedHero) {
+          // Upgrade every Cycles-baked material (albedo + spec maps) across hero buildings,
+          // megaprojects (*_baked_hero_mesh), and split animated sub-models (*_baked / *_mesh).
+          const pbrCount = upgradeContainerBakedHeroesToPBR(container, this.scene);
+          if (pbrCount === 0) {
             for (const m of container.materials) {
-              if (m instanceof StandardMaterial) {
+              if (m instanceof StandardMaterial && m.diffuseTexture) {
                 applySubtleSkyReflection(m, this.scene);
               }
             }
           }
-          if (shrineGod && !isBakedHero) {
-            // Legacy unbaked shrine fallback: linearize flat vertex colors and apply procedural carving.
-            for (const m of container.materials) {
-              if (!(m instanceof StandardMaterial)) continue;
-              const rawLum = m.diffuseColor.r * 0.299 + m.diffuseColor.g * 0.587 + m.diffuseColor.b * 0.114;
-              const isWarmMetal = m.diffuseColor.r > 0.52 && m.diffuseColor.r - m.diffuseColor.b > 0.18;
-              const lin = m.diffuseColor.toLinearSpace();
-              const scale = isWarmMetal ? 0.85 : rawLum > 0.4 ? 0.72 : 0.92;
-              m.diffuseColor = new Color3(
-                lin.r * scale * (isWarmMetal ? 1.04 : 0.92),
-                lin.g * scale * (isWarmMetal ? 0.98 : 0.94),
-                lin.b * scale * (isWarmMetal ? 0.86 : 1.14),
-              );
-              m.specularColor = isWarmMetal ? new Color3(.42, .34, .18) : new Color3(.18, .17, .22);
-              m.specularPower = isWarmMetal ? 48 : 34;
-              m.emissiveColor = m.diffuseColor.scale(0.28);
-            }
-            carveShrine(container, shrineGod);
-          }
-          const parts=flattenPrototype(container);
-          if(!parts.length)throw new Error('Building asset contains no geometry: '+name);
+          const parts = flattenPrototype(container);
+          if (!parts.length) throw new Error('Building asset contains no geometry: ' + name);
           return parts;
         } catch (error) {
           container.dispose();
           throw error;
         }
-      }).catch(error => {
+      }).catch((error) => {
         // A transient network failure must not poison this asset for the whole session.
         this.templates.delete(name);
         throw error;
@@ -135,9 +116,9 @@ export class ChallengeModels {
     if (!name) return false;
     const shrineGod = b.kind === 'statue' ? b.god ?? 'cthulhu' : null;
     try {
-      const parts = await this.loadPrototype(name, shrineGod);
+      const parts = await this.loadPrototype(name);
       if (root.isDisposed() || this.scene.isDisposed) return true;
-      if (!parts.length || parts.some(p => p.isDisposed() || !p.getTotalVertices()))
+      if (!parts.length || parts.some((p) => p.isDisposed() || !p.getTotalVertices()))
         throw new Error('Empty building prototype: ' + name);
       const isMega = b.kind === 'neverland' || b.kind === 'atlantis' || b.kind === 'eden';
       const visual = new TransformNode(isMega ? 'mega-visual-' + b.kind : 'challenge-model', this.scene);
@@ -154,7 +135,7 @@ export class ChallengeModels {
           (span * 0.94) / Math.max(max.x - min.x, max.z - min.z, 0.01),
         cx = (min.x + max.x) / 2,
         cz = (min.z + max.z) / 2;
-      if (![min.x,min.y,min.z,max.x,max.y,max.z,scale].every(Number.isFinite)) {
+      if (![min.x, min.y, min.z, max.x, max.y, max.z, scale].every(Number.isFinite)) {
         visual.dispose();
         throw new Error('Invalid building bounds: ' + name);
       }

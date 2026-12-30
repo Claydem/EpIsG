@@ -5,6 +5,7 @@ import './tutorial.css';
 import './menu.css';
 import './community.css';
 import './hud-modals.css';
+import './hud-v2.css';
 
 export const metadata: Metadata = {
   title: 'Остров безупречной репутации',

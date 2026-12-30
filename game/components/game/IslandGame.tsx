@@ -88,6 +88,8 @@ import { HudBottomDock } from './HudBottomDock';
 import { OperationalBriefing } from './OperationalBriefing';
 import { BuildingChallenge } from './BuildingChallenge';
 import { BuildingDirectory } from './BuildingDirectory';
+import { budgetBreakdown } from '@/lib/game/hud-telemetry';
+import { CircularDialRing } from './HudOrnaments';
 import { OrderCommunity } from './OrderCommunity';
 import { TerritoryPanel } from './TerritoryPanel';
 import { MainMenu } from './MainMenu';
@@ -1326,11 +1328,7 @@ export default function IslandGame() {
         {!menuOpen && !collapseArchive && (
           <HudLeftRail
             sim={sim.current}
-            shopOpen={shop}
             sectorDrawerOpen={sectorDrawer}
-            layer={layer}
-            guided={guided}
-            onToggleShop={toggleShopDock}
             onToggleSectorDrawer={() => {
               actionSound('tab');
               setSectorDrawer((v) => !v);
@@ -1338,10 +1336,6 @@ export default function IslandGame() {
             onSelectDistrict={(id) => {
               setFocusedDistrict(id);
               openWindow('districts');
-            }}
-            onOpenWindow={(w) => {
-              if (w === 'community') setFocusedFollower(null);
-              openWindow(w);
             }}
           />
         )}
@@ -1355,9 +1349,8 @@ export default function IslandGame() {
             missionDone={missionComplete}
             progress={progress}
             parkStatus={parkStatus}
-            power={power}
+            averageHappiness={average}
             storageBusy={storageBusy}
-            menuOpen={menuOpen}
             guided={guided}
             rewardButton={rewardButton}
             actionLabel={briefingActionLabel}
@@ -1720,6 +1713,7 @@ export default function IslandGame() {
             sim={sim.current}
             layer={layer}
             shopOpen={shop}
+            sectorDrawerOpen={sectorDrawer}
             shopMode={shopMode}
             category={category}
             shopDistrict={shopDistrict}
@@ -1740,7 +1734,22 @@ export default function IslandGame() {
               setTool(null);
               renderer.current?.setTool(null);
             }}
-            onOpenClub={() => openWindow('club')}
+            onToggleShop={toggleShopDock}
+            onToggleSectorDrawer={() => {
+              actionSound('tab');
+              setSectorDrawer((v) => !v);
+            }}
+            onOpenWindow={(w) => {
+              if (w === 'community') setFocusedFollower(null);
+              openWindow(w);
+            }}
+            onOpenDaily={(tab) => {
+              actionSound('paper');
+              setDeskSection(tab);
+              setDeskOpen(true);
+              setShop(false);
+              setWindow(null);
+            }}
           />
         )}
         <Dialog
@@ -1804,107 +1813,189 @@ export default function IslandGame() {
             {windowName === 'buildings' && <BuildingDirectory sim={sim.current} onSelect={focusBuilding}/>}
             {windowName === 'graphics' && <GraphicsSettings value={graphics} onChange={changeGraphics} storageError={graphicsStorageError}/>}
             {windowName === 'sound' && <SoundSettings {...sound}/>}
-            {windowName === 'budget' && (
-              <>
+            {windowName === 'budget' && (() => {
+              const bd = budgetBreakdown(sim.current);
+              const offer = resortOffer(sim.current);
+              const fairPct = Math.max(0, Math.min(100, (offer.fairTicket / 60) * 100));
+              const cashDialPct = Math.max(8, Math.min(100, s.cash <= 0 ? 8 : Math.round((Math.log10(Math.max(100, s.cash)) - 2) * 24)));
+              const balanceDialPct = Math.max(10, Math.min(100, Math.round(50 + Math.tanh(bd.dailyNet / 2500) * 48)));
+              return (
+              <div className="economy-v2">
                 {(s.cash<0 || s.bankruptDays>0) && <div className="finance-warning-detail" aria-live="polite"><strong>{L('Кассовый разрыв','Cash shortfall')}</strong><p>{L('Если три дня подряд заканчиваются с кассой ниже −$3 000, работа острова останавливается. Унаследованный долг считается отдельно.', 'Operations stop if cash closes below −$3,000 for three consecutive days. Inherited debt is counted separately.')}</p><p>{L('Дней ниже порога','Days below the threshold')}: {s.bankruptDays}/3. {s.bailout?L('Поддержка уже использована. Можно загрузить более раннее сохранение через главное меню.', 'Emergency support has already been used. You can load an earlier save from the main menu.'):L('Ниже доступна однократная поддержка. Перед дальнейшим строительством проверьте расходы и простаивающие заведения.', 'One-time emergency support is available below. Check expenses and idle facilities before building further.')}</p></div>}
                 <RecoveryPanel sim={sim.current} act={act}/>
-                <div className="report-summary">
-                  <div>
-                    <small>Всего выручки</small>
-                    <strong>{money(s.revenue)}</strong>
+
+                {/* Concept 2 Top-Left: 3 Cycles Circular Brass KPI Dials */}
+                <div className="econ-dials-v2">
+                  <div className="econ-dial-item">
+                    <CircularDialRing pct={cashDialPct} tone={s.cash < 0 ? 'crimson' : 'brass'} size={62}>
+                      <Wallet size={17} />
+                    </CircularDialRing>
+                    <div>
+                      <small>{L('КАССА', 'TREASURY')}</small>
+                      <strong className={s.cash < 0 ? 'negative' : ''}>{money(s.cash)}</strong>
+                    </div>
                   </div>
-                  <div>
-                    <small>Операционные расходы</small>
-                    <strong>{money(s.operatingCosts)}</strong>
+                  <div className="econ-dial-item">
+                    <CircularDialRing pct={balanceDialPct} tone={bd.dailyNet >= 0 ? 'emerald' : 'crimson'} size={62}>
+                      <span className="ring-val">{bd.dailyNet >= 0 ? '+' : '−'}</span>
+                    </CircularDialRing>
+                    <div>
+                      <small>{L('БАЛАНС / ДЕНЬ', 'DAILY NET')}</small>
+                      <strong className={bd.dailyNet >= 0 ? 'positive' : 'negative'}>
+                        {bd.dailyNet >= 0 ? '+' : '−'}{money(Math.abs(bd.dailyNet))}/{L('д', 'd')}
+                      </strong>
+                    </div>
                   </div>
-                  <div>
-                    <small>Результат операций</small>
-                    <strong
-                      className={
-                        s.revenue - s.operatingCosts >= 0
-                          ? 'positive'
-                          : 'negative'
-                      }
+                  <div className="econ-dial-item">
+                    <CircularDialRing pct={average} tone={average >= 65 ? 'emerald' : average >= 40 ? 'brass' : 'crimson'} size={62}>
+                      <span className="ring-val">{average}%</span>
+                    </CircularDialRing>
+                    <div>
+                      <small>{L('НАСТРОЕНИЕ', 'SATISFACTION')}</small>
+                      <strong>{average}%</strong>
+                      <span className="econ-sub-meta">{L('Выручка', 'Rev')}: {money(s.revenue)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Dual Category Breakdown Columns (Revenue vs Expenses) */}
+                <div className="econ-bars-grid-v2">
+                  <div className="econ-col">
+                    <div className="econ-col-head emerald">{L('ДОХОДЫ ПО КАТЕГОРИЯМ', 'REVENUE BY CATEGORY')}</div>
+                    {bd.incomeRows.length > 0 ? bd.incomeRows.map((row) => (
+                      <div key={row.id} className="econ-bar-row">
+                        <div className="econ-bar-labels">
+                          <span>{row.label}</span>
+                          <b className="positive">+{money(row.amount)}</b>
+                        </div>
+                        <div className="econ-bar-track">
+                          <i className="fill-emerald" style={{ width: `${row.ratio * 100}%` }} />
+                        </div>
+                      </div>
+                    )) : (
+                      <p className="econ-col-empty">{L('Пока нет поступлений за сегодня.', 'No revenue recorded yet today.')}</p>
+                    )}
+                  </div>
+
+                  <div className="econ-col">
+                    <div className="econ-col-head crimson">{L('РАСХОДЫ (СУТОЧНЫЙ ПЛАН)', 'EXPENSES (DAILY BURN)')}</div>
+                    {bd.expenseRows.length > 0 ? bd.expenseRows.map((row) => (
+                      <div key={row.id} className="econ-bar-row">
+                        <div className="econ-bar-labels">
+                          <span>{row.label}</span>
+                          <b className="negative">−{money(Math.abs(row.amount))}</b>
+                        </div>
+                        <div className="econ-bar-track">
+                          <i className={`fill-${row.tone ?? 'crimson'}`} style={{ width: `${row.ratio * 100}%` }} />
+                        </div>
+                      </div>
+                    )) : (
+                      <p className="econ-col-empty">{L('Операционных расходов пока нет.', 'No operating costs yet.')}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Brass Ticket Price Slider + Utility/Hire Strip */}
+                <div className="econ-controls-strip-v2">
+                  <div className="econ-ticket-box">
+                    <div className="econ-ticket-head">
+                      <span>{L('Цена входного билета', 'Admission ticket price')}</span>
+                      <strong className="econ-ticket-val">{money(s.ticket)}</strong>
+                    </div>
+                    <div className="econ-slider-row">
+                      <button
+                        type="button"
+                        className="econ-step-btn"
+                        aria-label="Уменьшить цену билета"
+                        onClick={() => {
+                          s.ticket = Math.max(0, s.ticket - 1);
+                          refresh();
+                        }}
+                      >
+                        <Minus size={13} />
+                      </button>
+                      <div className="econ-slider-wrap">
+                        <input
+                          type="range"
+                          className="brass-range"
+                          min={0}
+                          max={60}
+                          value={s.ticket}
+                          aria-label={L('Ползунок цены входного билета', 'Admission ticket price slider')}
+                          onChange={(e) => {
+                            s.ticket = Number(e.target.value);
+                            refresh();
+                          }}
+                        />
+                        {s.challenge.campaign.phase !== 'prologue' && (
+                          <span
+                            className="fair-price-tick"
+                            style={{ left: `${fairPct}%` }}
+                            title={L(`Ориентир честной цены: $${offer.fairTicket}`, `Fair price guide: $${offer.fairTicket}`)}
+                          >
+                            <i>{L('Честная', 'Fair')} ${offer.fairTicket}</i>
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="econ-step-btn"
+                        aria-label="Увеличить цену билета"
+                        onClick={() => {
+                          s.ticket = Math.min(60, s.ticket + 1);
+                          refresh();
+                        }}
+                      >
+                        <Plus size={13} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="econ-util-box">
+                    <div className="econ-util-metrics">
+                      <span>
+                        <Zap size={14} /> {L('Сеть', 'Grid')}: <b>{power.used}/{power.capacity}</b>
+                      </span>
+                      <span>
+                        <Users size={14} /> {L('Штат', 'Staff')}: <b>{s.staff}</b>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className={guided('hire', 'econ-hire-pill')}
+                      disabled={!unlocked('management') || s.cash < 250 || s.staff >= (sim.current.worldProfile === 'legacy' ? 20 : 80)}
+                      onClick={() => act(() => sim.current.hire(), 'coin')}
                     >
-                      {money(s.revenue - s.operatingCosts)}
-                    </strong>
+                      + {L('Нанять · $250', 'Hire · $250')}
+                    </button>
                   </div>
                 </div>
-                <div className="number-control">
-                  <span>Входной билет</span>
-                  <button
-                    aria-label="Уменьшить цену билета"
-                    onClick={() => {
-                      s.ticket = Math.max(0, s.ticket - 1);
-                      refresh();
-                    }}
-                  >
-                    <Minus size={15} />
-                  </button>
-                  <strong>{money(s.ticket)}</strong>
-                  <button
-                    aria-label="Увеличить цену билета"
-                    onClick={() => {
-                      s.ticket = Math.min(60, s.ticket + 1);
-                      refresh();
-                    }}
-                  >
-                    <Plus size={15} />
-                  </button>
-                </div>
+
                 {s.challenge.campaign.phase !== 'prologue' && <p className="fine-print" data-testid="admission-value">
-                  {L('Работает видов досуга', 'Working activity types')}: {resortOffer(sim.current).variety}.{' '}
-                  {L('Ориентир для входного билета', 'Admission price guide')}: {money(resortOffer(sim.current).fairTicket)}.{' '}
+                  {L('Работает видов досуга', 'Working activity types')}: {offer.variety}.{' '}
+                  {L('Ориентир для входного билета', 'Admission price guide')}: {money(offer.fairTicket)}.{' '}
                   {L('Спрос с учётом цены', 'Demand adjusted for price')}: ×{admissionValue(sim.current).toFixed(2)}.{' '}
-                  {L('Завышенная цена сокращает поток. Кафе и удобства поддерживают отдых; для хороших отзывов нужны разные развлечения, которые гость действительно посетил.', 'Overpricing reduces arrivals. Food and amenities support a visit; good reviews require varied activities the guest actually tried.')}
+                  {L('Ожидаемые ежедневные выплаты', 'Projected daily burn')}: {money(bd.projectedTotalBurn)}.
                 </p>}
-                <div className="utility-row">
-                  <span>
-                    <Zap size={16} />
-                    {power.used} / {power.capacity} мощности
-                  </span>
-                  <span>
-                    <Users size={16} />
-                    {s.staff} сотрудников
-                  </span>
-                  <button
-                    className={guided('hire', 'secondary')}
-                    disabled={!unlocked('management') || s.cash < 250 || s.staff >= (sim.current.worldProfile === 'legacy' ? 20 : 80)}
-                    onClick={() => act(() => sim.current.hire(), 'coin')}
-                  >
-                    Нанять · $250
-                  </button>
-                </div>
-                <p className="fine-print">
-                  Ожидаемые ежедневные выплаты:{' '}
-                  {money(
-                    (s.buildings.reduce(
-                      (n, v) => n + CATALOG[v.kind].upkeep,
-                      0,
-                    ) +
-                      s.staff *
-                        (sim.current.operational('staff') ? 30 : 40)) *
-                      sim.current.settings.upkeep,
-                  )}
-                  . Настроение гостей: {average}/100.
-                </p>
-                <div className="ledger-list">
+
+                <div className="ledger-list ledger-v2">
                   {s.ledger.length ? (
                     s.ledger.slice(0, 18).map((l, i) => (
                       <div key={i}>
                         <span>{l.label}</span>
-                        <strong className={l.amount >= 0 ? 'positive' : ''}>
-                          {l.amount > 0 ? '+' : ''}
-                          {money(l.amount)}
+                        <strong className={l.amount >= 0 ? 'positive' : 'negative'}>
+                          {l.amount > 0 ? '+' : l.amount < 0 ? '−' : ''}
+                          {money(Math.abs(l.amount))}
                         </strong>
                       </div>
                     ))
                   ) : (
-                    <p>Здесь появятся первые покупки, билеты и расходы.</p>
+                    <p>{L('Здесь появятся первые покупки, билеты и расходы.', 'Purchases, tickets and expenses will appear here.')}</p>
                   )}
                 </div>
                 {s.cash < 1000 && !s.bailout && (
                   <button
+                    type="button"
                     className="secondary"
                     onClick={() => act(() => sim.current.rescue(), 'coin')}
                     disabled={['rebuild','endless'].includes(s.challenge.campaign.phase) && s.cash >= 0}
@@ -1914,8 +2005,9 @@ export default function IslandGame() {
                       : 'Заём покровителя · $6 000 · внимание +15'}
                   </button>
                 )}
-              </>
-            )}
+              </div>
+              );
+            })()}
             {windowName === 'vip' && (() => {
               const memberCount = s.vip.filter((x) => x.status === 'member').length;
               const vipBonus = vipBonuses(s.vip);
@@ -2179,22 +2271,34 @@ export default function IslandGame() {
               </div>
             )}
             {windowName === 'club' && !s.mini && (
-              <>
-                <div className="club-resources">
-                  <div>
-                    <Sparkles />
-                    <small>Адренохром</small>
-                    <strong>{s.essence}</strong>
+              <div className="club-v2">
+                <div className="club-medallions-v2">
+                  <div className="club-med-item">
+                    <CircularDialRing pct={Math.min(100, Math.max(12, Math.round((s.essence / 500) * 100)))} tone="violet" size={56}>
+                      <Sparkles size={17} />
+                    </CircularDialRing>
+                    <div>
+                      <small>{L('АДРЕНОХРОМ', 'ADRENOCHROME')}</small>
+                      <strong className="violet">{s.essence}</strong>
+                    </div>
                   </div>
-                  <div>
-                    <Eye />
-                    <small>Внимание</small>
-                    <strong>{Math.round(s.heat)}/100</strong>
+                  <div className="club-med-item">
+                    <CircularDialRing pct={Math.round(s.heat)} tone={s.heat >= 60 ? 'crimson' : s.heat >= 30 ? 'brass' : 'emerald'} size={56}>
+                      <Eye size={17} />
+                    </CircularDialRing>
+                    <div>
+                      <small>{L('ВНИМАНИЕ', 'ATTENTION')}</small>
+                      <strong className={s.heat >= 60 ? 'negative' : ''}>{Math.round(s.heat)}%</strong>
+                    </div>
                   </div>
-                  <div>
-                    <Briefcase />
-                    <small>Открытые дела</small>
-                    <strong>{s.incidents.length}</strong>
+                  <div className="club-med-item">
+                    <CircularDialRing pct={Math.min(100, s.incidents.length * 25)} tone="brass" size={56}>
+                      <Briefcase size={16} />
+                    </CircularDialRing>
+                    <div>
+                      <small>{L('ОТКРЫТЫЕ ДЕЛА', 'OPEN CASES')}</small>
+                      <strong>{s.incidents.length}</strong>
+                    </div>
                   </div>
                 </div>
                 <PracticeSelector
@@ -2391,7 +2495,7 @@ export default function IslandGame() {
                   </div>
                 )}
                 </>}
-              </>
+              </div>
             )}
             {windowName === 'news' && (
               <div className="news-letter">

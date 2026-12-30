@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MapPin } from 'lucide-react';
 import type { Simulation } from '@/lib/game/simulation';
 import type { BuildingKind } from '@/lib/game/content';
 import { L } from '@/lib/game/campaign';
@@ -18,6 +19,7 @@ import {
   ORDER_STUDIES,
   STUDY_COST,
 } from '@/lib/game/community';
+import { CircularDialRing, StudySigil } from './HudOrnaments';
 
 const roleName = (v: OrderRole) =>
   ({
@@ -119,45 +121,92 @@ export function OrderCommunity({
   const rows = people.slice(current * 6, current * 6 + 6);
   const totalPlaces =
     s.buildings.filter((b) => b.kind === 'statue').length * STATUE_CAPACITY;
+  const restingCount = s.order.followers.filter(
+    (f) =>
+      f.life?.activity === 'resting' &&
+      s.buildings.some((b) => b.id === f.life?.workplaceId && b.kind === 'quarters'),
+  ).length;
+  const loyaltyVal = Math.round(summary.loyalty);
+
+  const followersPct = totalPlaces > 0 ? Math.round((s.order.followers.length / totalPlaces) * 100) : 0;
+  const bedsPct = summary.beds > 0 ? Math.round((Math.min(restingCount || s.order.followers.length, summary.beds) / summary.beds) * 100) : 0;
+  const desksPct = summary.desks > 0 ? Math.round((summary.archivists / summary.desks) * 100) : 0;
+
   return (
-    <div className="order-community">
-      <p className="order-intro">
-        {L(
-          'Днём община отдыхает, с 20:00 до 08:00 каждый выполняет назначенную роль. В архиве нужны свободные столы. Перевод на другую работу не освобождает место у статуи.',
-          'The community rests by day. Between 20:00 and 08:00 everyone follows their assigned role. Research requires a free archive desk. Changing roles does not free a place at the shrine.',
-        )}
-      </p>
-      <div className="order-summary">
-        <div>
-          <small>{L('Последователи', 'Followers')}</small>
-          <strong>
-            {s.order.followers.length}/{totalPlaces}
-          </strong>
+    <div className="order-community order-community-v2">
+      {/* 4 Sculpted Circular Progress Rings (Concept 2 Bottom-Left) */}
+      <div className="community-rings-v2">
+        <div className="comm-ring-item">
+          <CircularDialRing pct={followersPct} tone="violet" size={58}>
+            <span className="ring-val">{s.order.followers.length}</span>
+          </CircularDialRing>
+          <div className="comm-ring-meta">
+            <small>{L('Последователи', 'Followers')}</small>
+            <strong>
+              {s.order.followers.length}/{totalPlaces}
+            </strong>
+          </div>
         </div>
-        <div>
-          <small>{L('Места отдыха', 'Rest places')}</small>
-          <strong>
-            {s.order.followers.filter(f=>f.life?.activity==='resting' && s.buildings.some(b=>b.id===f.life?.workplaceId && b.kind==='quarters')).length}/{summary.beds}
-          </strong>
+
+        <div className="comm-ring-item">
+          <CircularDialRing pct={bedsPct} tone="brass" size={58}>
+            <span className="ring-val">{summary.beds}</span>
+          </CircularDialRing>
+          <div className="comm-ring-meta">
+            <small>{L('Места отдыха', 'Rest places')}</small>
+            <strong>
+              {restingCount}/{summary.beds}
+            </strong>
+          </div>
         </div>
-        <div>
-          <small>{L('Исследователи / столы', 'Researchers / desks')}</small>
-          <strong>
-            {summary.archivists}/{summary.desks}
-          </strong>
+
+        <div className="comm-ring-item">
+          <CircularDialRing pct={desksPct} tone="cyan" size={58}>
+            <span className="ring-val">{summary.archivists}</span>
+          </CircularDialRing>
+          <div className="comm-ring-meta">
+            <small>{L('Архив / столы', 'Archive / desks')}</small>
+            <strong>
+              {summary.archivists}/{summary.desks}
+            </strong>
+          </div>
         </div>
-        <div>
-          <small>{L('Лояльность общины', 'Community loyalty')}</small>
-          <strong>{Math.round(summary.loyalty)} / 100</strong>
+
+        <div className="comm-ring-item">
+          <CircularDialRing pct={loyaltyVal} tone={loyaltyVal >= 60 ? 'emerald' : loyaltyVal >= 35 ? 'brass' : 'crimson'} size={58}>
+            <span className="ring-val">{loyaltyVal}</span>
+          </CircularDialRing>
+          <div className="comm-ring-meta">
+            <small>{L('Лояльность', 'Loyalty')}</small>
+            <strong>{loyaltyVal}/100</strong>
+          </div>
         </div>
       </div>
-      <div className="order-schedule">
-        <strong>
-          {isRitualNight(s.tick)
-            ? L('Ночная смена', 'Night shift')
-            : L('Дневной отдых', 'Daytime rest')}
-        </strong>
-        <label>
+
+      {/* Streamlined Night Shift Bar */}
+      <div className="order-schedule order-schedule-v2">
+        <div className="schedule-top-v2">
+          <div>
+            <strong>
+              {isRitualNight(s.tick)
+                ? L('НОЧНАЯ СМЕНА (20:00–08:00)', 'NIGHT SHIFT (20:00–08:00)')
+                : L('ДНЕВНОЙ ОТДЫХ (08:00–20:00)', 'DAYTIME REST (08:00–20:00)')}
+            </strong>
+            <small className="schedule-yield-line">
+              {L('За прошлую ночь', 'Last night')}: <b>{community.lastYield}</b> {L('адренохрома', 'adrenochrome')}
+            </small>
+          </div>
+          <div className="order-actions">
+            <button type="button" onClick={() => onBuild('quarters')}>
+              {L('Построить покои · $750', 'Build quarters · $750')}
+            </button>
+            <button type="button" onClick={() => onBuild('library')}>
+              {L('Построить архив · $900', 'Build archive · $900')}
+            </button>
+          </div>
+        </div>
+
+        <label className="schedule-check-v2">
           <input
             type="checkbox"
             checked={community.autoRest}
@@ -168,14 +217,7 @@ export function OrderCommunity({
             'Automatic rest at 70 fatigue; return to work at 30',
           )}
         </label>
-        <p>
-          {L('Получено за прошлую ночь', 'Received last night')}:{' '}
-          <b>{community.lastYield}</b> {L('адренохрома', 'adrenochrome')}.{' '}
-          {L(
-            'Доход выплачивается на рассвете за фактическое время служения.',
-            'Yield is paid at dawn for time actually spent worshipping.',
-          )}
-        </p>
+
         {summary.beds < s.order.followers.length && (
           <p className="order-warning">
             {L(
@@ -184,61 +226,67 @@ export function OrderCommunity({
             )}
           </p>
         )}
-        <div className="order-actions">
-          <button onClick={() => onBuild('quarters')}>
-            {L('Построить покои · $750', 'Build quarters · $750')}
-          </button>
-          <button onClick={() => onBuild('library')}>
-            {L('Построить архив · $900', 'Build archive · $900')}
-          </button>
-        </div>
       </div>
-      <details className="order-research" open>
+
+      {/* 3 Circular Engraved Order Knowledge Seals (Concept 2) */}
+      <details className="order-research order-research-v2" open>
         <summary>
-          {L('Знания ордена', 'Order knowledge')} · {community.completed.length}
-          /3
+          {L('ЗНАНИЯ ОРДЕНА', 'ORDER KNOWLEDGE')} · {community.completed.length}/3
         </summary>
-        <p>
+        <p className="order-intro-mini">
           {L(
-            'Один исследователь даёт 3 единицы прогресса за полную ночь. Завершённые знания сохраняются после краха.',
+            'Один исследователь даёт 3 ед. прогресса за полную ночь. Завершённые знания сохраняются после краха.',
             'One researcher contributes 3 progress per full night. Completed knowledge survives the collapse.',
           )}
         </p>
-        <div className="order-studies">
+        <div className="order-studies order-studies-v2">
           {ORDER_STUDIES.map((study) => {
             const done = community.completed.includes(study);
             const active = community.study === study;
+            const prog = community.progress[study];
+            const cost = STUDY_COST[study];
+            const pct = Math.min(100, Math.round((prog / Math.max(1, cost)) * 100));
             return (
               <article
                 key={study}
-                className={done ? 'study-done' : active ? 'study-active' : ''}
+                className={`study-seal-card ${done ? 'study-done' : active ? 'study-active' : ''}`}
               >
-                <strong>{studyName(study)}</strong>
-                <p>{studyEffect(study)}</p>
-                <progress
-                  max={STUDY_COST[study]}
-                  value={community.progress[study]}
-                  aria-label={studyName(study)}
-                />
-                <small>
-                  {community.progress[study].toFixed(1)} / {STUDY_COST[study]}
-                </small>
-                <button
-                  disabled={done || active}
-                  onClick={() => act(() => sim.setOrderStudy(study))}
-                >
-                  {done
-                    ? L('Изучено', 'Completed')
-                    : active
-                      ? L('Выбрано', 'Selected')
-                      : L('Выбрать тему', 'Select study')}
-                </button>
+                <div className="study-seal-head">
+                  <CircularDialRing
+                    pct={done ? 100 : pct}
+                    tone={done ? 'emerald' : active ? 'brass' : 'violet'}
+                    size={46}
+                  >
+                    <StudySigil study={study} />
+                  </CircularDialRing>
+                  <div className="study-seal-copy">
+                    <strong>{studyName(study)}</strong>
+                    <p>{studyEffect(study)}</p>
+                  </div>
+                </div>
+                <div className="study-seal-foot">
+                  <small>
+                    {prog.toFixed(1)} / {cost}
+                  </small>
+                  <button
+                    type="button"
+                    disabled={done || active}
+                    onClick={() => act(() => sim.setOrderStudy(study))}
+                  >
+                    {done
+                      ? L('Изучено', 'Completed')
+                      : active
+                        ? L('Активно', 'Active')
+                        : L('Изучать', 'Select')}
+                  </button>
+                </div>
               </article>
             );
           })}
         </div>
         {!!community.study && (
           <button
+            type="button"
             className="text-button"
             onClick={() => act(() => sim.setOrderStudy(null))}
           >
@@ -246,6 +294,8 @@ export function OrderCommunity({
           </button>
         )}
       </details>
+
+      {/* Follower Roster */}
       <label className="order-search">
         {L('Найти последователя', 'Find a follower')}
         <input
@@ -258,7 +308,7 @@ export function OrderCommunity({
         />
       </label>
       {!s.order.followers.length && (
-        <p>
+        <p className="order-intro">
           {L(
             'Первые последователи появятся после успешной ночной программы. Роли откроются в их карточках.',
             'Your first followers arrive after a successful night programme. Assign roles in their cards.',
@@ -275,7 +325,8 @@ export function OrderCommunity({
             <div className="order-person-title">
               <strong data-localize="off">{f.customName ? f.name : t(f.name)}</strong>
               <span>{traitName(life.trait)}</span>
-              <button onClick={() => onLocate(life.workplaceId ?? f.statueId)}>
+              <button type="button" onClick={() => onLocate(life.workplaceId ?? f.statueId)}>
+                <MapPin size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 3 }} />
                 {L('Показать', 'Locate')}
               </button>
             </div>
@@ -373,13 +424,14 @@ export function OrderCommunity({
         className="order-pagination"
         aria-label={L('Страницы последователей', 'Follower pages')}
       >
-        <button disabled={!current} onClick={() => setPage(current - 1)}>
+        <button type="button" disabled={!current} onClick={() => setPage(current - 1)}>
           {L('Назад', 'Previous')}
         </button>
         <span>
           {current + 1}/{pages} · {people.length}
         </span>
         <button
+          type="button"
           disabled={current + 1 >= pages}
           onClick={() => setPage(current + 1)}
         >

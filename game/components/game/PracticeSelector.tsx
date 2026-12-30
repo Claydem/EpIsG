@@ -2,6 +2,7 @@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { L } from '@/lib/game/campaign';
 import type { MiniGame } from '@/lib/game/simulation';
+import { PracticeSigil } from './HudOrnaments';
 
 export type Practice = MiniGame['mode'];
 const practices = ['ceremony', 'portal', 'mirror'] as const;
@@ -30,17 +31,22 @@ export function PracticeSelector({mode, onSelect, hasHall, lesson, onRead}: {
   lesson: NightPractice | null;
   onRead: (mode: NightPractice) => void;
 }) {
-  return <div className="practice-selection">
+  return <div className="practice-selection practice-v2">
     <Tabs value={mode} onValueChange={value => onSelect(value as Practice)}>
-      <TabsList className="practice-tabs" aria-label={L('Выбор практики', 'Choose a practice')}>
+      <TabsList className="practice-tabs practice-arches-v2" aria-label={L('Выбор практики', 'Choose a practice')}>
         {practices.map(practice => {
           const locked = practice !== 'ceremony' && !hasHall;
-          return <TabsTrigger key={practice} value={practice} disabled={locked} aria-label={practiceName(practice)} data-practice={practice}>
+          return <TabsTrigger key={practice} value={practice} disabled={locked} aria-label={practiceName(practice)} data-practice={practice} className={`practice-arch-card p-${practice}`}>
+            <span className={`practice-sigil-crown p-${practice}`} aria-hidden="true">
+              {/* eslint-disable-next-line nextjs/no-img-element -- Cycles-baked brass medallion ring */}
+              <img src="/art/ui/hud-medallion-ring.webp" alt="" aria-hidden="true" className="orb-bezel" />
+              <PracticeSigil mode={practice} />
+            </span>
             <span className="practice-illustration" aria-hidden="true"/>
             <span className="practice-caption">
               <strong>{practiceName(practice)}</strong>
               <small>{locked ? L('Нужен действующий зал','Needs an operating hall')
-                : practice === 'ceremony' ? L('В любое время','Any time') : '20:00–08:00'}</small>
+                : practice === 'ceremony' ? L('В любое время · Доступно','Any time · Ready') : L('20:00–08:00 · Ночью','20:00–08:00 · Night')}</small>
             </span>
           </TabsTrigger>;
         })}
